@@ -101,11 +101,13 @@ def _register_blueprints(app):
     Blueprints are added here as each feature is built."""
     from .blueprints.auth import bp as auth_bp
     from .blueprints.main import bp as main_bp
+    from .blueprints.staff import bp as staff_bp
     from .blueprints.student import bp as student_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(student_bp)
+    app.register_blueprint(staff_bp)
 
 
 def _register_template_helpers(app):

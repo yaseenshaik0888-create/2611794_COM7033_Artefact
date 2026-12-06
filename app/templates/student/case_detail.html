@@ -26,7 +26,7 @@
       <h2 id="reply-title">Reply to the support team</h2>
       {% if case.open_for_messages %}
         <form method="post" action="{{ url_for('student.reply', reference=case.reference) }}" novalidate>
-          {{ form.hidden_tag() }}
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           {{ render_field(form.message, help="Your caseworker will see this message on your case.") }}
           <div class="form-actions"><button type="submit" class="btn btn-primary">Send message</button></div>
         </form>

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, category_badge, priority_badge, pagination %}
+{% block title %}My assigned cases{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>My assigned cases</h1>
+    <p>Cases that an administrator has assigned to you. Archived cases are not shown.</p>
+  </div>
+</div>
+
+<div class="grid grid-4" aria-label="My cases by status">
+  {% for s in statuses %}
+    <div class="stat">
+      <a href="{{ url_for('staff.dashboard', status=s) }}">
+        <div class="stat-value">{{ counts.get(s, 0) }}</div>
+        <div class="stat-label">{{ s }}</div>
+      </a>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="card mt-1">
+  <form class="filters" method="get" action="{{ url_for('staff.dashboard') }}">
+    <div class="form-group">
+      <label for="status">Status</label>
+      <select id="status" name="status">
+        <option value="">All statuses</option>
+        {% for s in statuses %}<option value="{{ s }}"{% if s == status %} selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-secondary">Filter</button>
+    {% if status %}<a href="{{ url_for('staff.dashboard') }}">Clear filter</a>{% endif %}
+  </form>
+</div>
+
+{% if cases %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th scope="col">Reference</th><th scope="col">Student</th><th scope="col">Summary</th><th scope="col">Category</th>
+            <th scope="col">Priority</th><th scope="col">Status</th><th scope="col">Last updated</th></tr>
+      </thead>
+      <tbody>
+        {% for case in cases %}
+          <tr>
+            <td class="nowrap"><a class="mono" href="{{ url_for('staff.case_detail', reference=case.reference) }}">{{ case.reference }}</a></td>
+            <td>{{ case.student_name }}<div class="small muted">{{ case.student_number }}</div></td>
+            <td>{{ case.summary }}</td>
+            <td>{{ category_badge(case.category) }}</td>
+            <td>{{ priority_badge(case.priority) }}</td>
+            <td>{{ status_badge(case.status) }}</td>
+            <td class="nowrap">{{ case.updated_at|datetime }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pagination(page, 'staff.dashboard', status=status) if status else pagination(page, 'staff.dashboard') }}
+{% else %}
+  <div class="card empty-state"><p>No cases match. New cases appear here when an administrator assigns them to you.</p></div>
+{% endif %}
+{% endblock %}
