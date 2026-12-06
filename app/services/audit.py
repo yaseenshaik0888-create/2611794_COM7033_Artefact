@@ -20,7 +20,7 @@ unknown email we only store a masked form of the email (data minimisation).
 """
 # Bandit B608 note: the queries marked "nosec B608" in this file join only fixed SQL text written
 # here (column lists, WHERE pieces, ? placeholders). Every value is passed as a ? parameter, and
-# the SQL injection tests in tests/ confirm this. See docs/05_Test_Report.md, section 6.
+# the SQL injection tests in tests/security/test_t_tampering.py confirm this.
 import hashlib
 import hmac
 import json
