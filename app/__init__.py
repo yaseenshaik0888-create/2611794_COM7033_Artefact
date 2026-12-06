@@ -52,6 +52,14 @@ def create_app(config_name=None, overrides=None):
 
     _configure_logging(app)
     _init_extensions(app)
+
+    # Open/close the three databases per request and create the tables if they are missing.
+    from . import db
+
+    db.init_app(app)
+    # Importing this module registers the Flask-Login user loader.
+    from . import security  # noqa: F401
+
     _register_blueprints(app)
     _register_template_helpers(app)
 
