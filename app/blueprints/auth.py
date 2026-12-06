@@ -1,3 +1,6 @@
+# Yaseen Shaik
+# STUDENT ID-2611794
+
 """
 Authentication: registration, login, logout and account settings.
 

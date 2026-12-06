@@ -1,3 +1,6 @@
+# Yaseen Shaik
+# STUDENT ID-2611794
+
 """STRIDE - Denial of service (threats T-17, T-18)."""
 from tests.conftest import Browser, as_user, make_app
 

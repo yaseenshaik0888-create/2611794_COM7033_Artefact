@@ -1,3 +1,6 @@
+# Yaseen Shaik
+# STUDENT ID-2611794
+
 """
 Account management rules for administrators (threats T-19 and T-22, requirement SR-18).
 

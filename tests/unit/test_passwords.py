@@ -1,3 +1,6 @@
+# Yaseen Shaik
+# STUDENT ID-2611794
+
 """Unit tests for password hashing and the password policy (TC-26, TC-02)."""
 import pytest
 

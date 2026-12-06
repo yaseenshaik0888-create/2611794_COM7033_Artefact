@@ -1,3 +1,6 @@
+-- Yaseen Shaik
+-- STUDENT ID-2611794
+
 -- audit.db : accountability evidence, kept apart from the data it describes.
 -- The application only ever INSERTs into this table. The triggers below make the table
 -- append-only, and the HMAC chain (prev_hash, entry_hash) makes any change detectable

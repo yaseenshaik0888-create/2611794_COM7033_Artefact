@@ -1,3 +1,6 @@
+# Yaseen Shaik
+# STUDENT ID-2611794
+
 """STRIDE - Information disclosure (threats T-10, T-11, T-13, T-14, T-16, T-21)."""
 from tests.conftest import as_user, audit_actions, make_app
 

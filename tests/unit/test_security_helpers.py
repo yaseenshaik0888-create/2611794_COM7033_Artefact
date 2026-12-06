@@ -1,3 +1,6 @@
+# Yaseen Shaik
+# STUDENT ID-2611794
+
 """Unit tests for security helpers: safe redirects, session loader, configuration (TC-38, TC-12)."""
 import pytest
 from cryptography.fernet import Fernet

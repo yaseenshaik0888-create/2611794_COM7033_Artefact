@@ -1,3 +1,6 @@
+-- Yaseen Shaik
+-- STUDENT ID-2611794
+
 -- cases.db : support cases, their history and internal staff notes.
 -- Only a numeric user id is stored here, never the student's name, student number or email.
 -- So a copy of this file alone does not identify anyone (pseudonymisation by separation).

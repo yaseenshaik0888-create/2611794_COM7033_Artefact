@@ -1,3 +1,6 @@
+# Yaseen Shaik
+# STUDENT ID-2611794
+
 """Integration tests for the student portal (TC-29, TC-30, TC-32)."""
 from tests.conftest import as_user, audit_actions, raw_db
 
