@@ -85,3 +85,11 @@ def test_init_db_is_idempotent(app):
     runner = app.test_cli_runner()
     assert runner.invoke(args=["init-db"]).exit_code == 0
     assert runner.invoke(args=["init-db"]).exit_code == 0
+
+
+def test_seeded_accounts_have_unique_salted_hashes(app):
+    """Each demo account gets its own salt, so equal passwords never give equal hashes."""
+    app.test_cli_runner().invoke(args=["seed-demo"])
+    with raw_db(app, "users") as conn:
+        hashes = [row[0] for row in conn.execute("SELECT password_hash FROM users")]
+    assert len(set(hashes)) == len(hashes) == 7

@@ -170,10 +170,11 @@ def seed_demo_command():
         if users_repo.email_exists(_DEMO_USERS[0][0]):
             click.echo("Demo data is already loaded.")
             return
-        pw_hash = passwords.hash_password(DEMO_PASSWORD)
         ids = {}
         for email, name, role, number, course in _DEMO_USERS:
-            ids[email] = users_repo.create_user(email=email, full_name=name, role=role, password_hash=pw_hash,
+            # Hash separately for each account, so every stored hash has its own random salt.
+            ids[email] = users_repo.create_user(email=email, full_name=name, role=role,
+                                                password_hash=passwords.hash_password(DEMO_PASSWORD),
                                                 student_number=number, course=course,
                                                 privacy_accepted_at=None if role != "student" else utc_now_iso())
         daniel, sarah = ids["daniel.okafor@staff.sscms.example"], ids["sarah.collins@staff.sscms.example"]
