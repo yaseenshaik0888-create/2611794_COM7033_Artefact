@@ -72,7 +72,7 @@ def test_security_headers_on_every_page(browser):
     response = browser.get("/")
     csp = response.headers["Content-Security-Policy"]
     for directive in ("default-src 'self'", "script-src 'self'", "style-src 'self'", "object-src 'none'",
-                      "frame-ancestors 'none'", "form-action 'self'", "base-uri 'self'"):
+                      "frame-ancestors 'none'", "form-action 'self'", "base-uri 'none'"):
         assert directive in csp
     assert "unsafe-inline" not in csp and "unsafe-eval" not in csp
     assert response.headers["X-Frame-Options"] == "DENY"
@@ -122,3 +122,26 @@ def test_error_pages_do_not_leak_details(tmp_path):
 def test_404_page_is_generic(browser):
     response = browser.get("/no/such/page")
     assert response.status_code == 404 and "Page not found" in response.get_data(as_text=True)
+
+
+def test_log_injection_is_neutralised(app, browser):
+    """CWE-117 (found in the hardening review): a newline in the URL cannot forge a log line."""
+    from pathlib import Path
+
+    log_file = Path(app.config["LOG_DIR"], "app.log")
+    before = log_file.stat().st_size if log_file.exists() else 0
+    forged = "2026-12-06 20:00:00,000 CRITICAL [app] FORGED ENTRY"
+    browser.client.post("/student/cases/X%0A" + forged.replace(" ", "%20") + "/reply")
+    with log_file.open(encoding="utf-8") as handle:
+        handle.seek(before)
+        new_lines = handle.read().splitlines()
+    assert new_lines, "the CSRF failure should have been logged"
+    assert not any(line.startswith(forged) for line in new_lines)
+    assert any("\\n" + forged in line for line in new_lines)  # shown as the two characters \ and n
+
+
+def test_logout_asks_browser_to_clear_site_data(new_browser, people):
+    from tests.conftest import as_user
+
+    response = as_user(new_browser, people, "student").logout()
+    assert response.headers["Clear-Site-Data"] == '"cache", "storage"'

@@ -148,6 +148,19 @@ def _register_template_helpers(app):
         return {"current_year": datetime.now(timezone.utc).year}
 
 
+class SingleLineFormatter(logging.Formatter):
+    """Escape line breaks inside log messages (log injection, CWE-117).
+
+    Some messages include text from the request, such as the URL path. A path like
+    "/student/cases/X%0A2026-... CRITICAL ..." would otherwise start a fake log line that looks
+    real. We turn CR and LF into the visible text \\r and \\n. Tracebacks are added after this
+    step by logging itself, so they still appear on several lines for the operator.
+    """
+
+    def formatMessage(self, record):
+        return super().formatMessage(record).replace("\r", "\\r").replace("\n", "\\n")
+
+
 def _configure_logging(app):
     """Write application logs to a rotating file.
 
@@ -157,7 +170,7 @@ def _configure_logging(app):
     log_dir = Path(app.config["LOG_DIR"])
     log_dir.mkdir(parents=True, exist_ok=True)
     handler = RotatingFileHandler(log_dir / "app.log", maxBytes=1_000_000, backupCount=5, encoding="utf-8")
-    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s [%(name)s] %(message)s"))
+    handler.setFormatter(SingleLineFormatter("%(asctime)s %(levelname)s [%(name)s] %(message)s"))
     handler.setLevel(logging.INFO)
     # Avoid adding a second handler when tests create many apps in one process.
     if not any(isinstance(h, RotatingFileHandler) for h in app.logger.handlers):

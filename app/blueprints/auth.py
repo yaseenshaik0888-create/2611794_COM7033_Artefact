@@ -163,7 +163,10 @@ def logout():
     logout_user()
     session.clear()
     flash("You have been logged out.", "info")
-    return redirect(url_for("auth.login"))
+    response = redirect(url_for("auth.login"))
+    # Ask the browser to drop anything it cached or stored for this site (shared computers).
+    response.headers["Clear-Site-Data"] = '"cache", "storage"'
+    return response
 
 
 @bp.route("/account", methods=["GET", "POST"])

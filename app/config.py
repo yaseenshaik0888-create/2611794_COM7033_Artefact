@@ -153,6 +153,9 @@ class ProductionConfig(BaseConfig):
         self.SESSION_COOKIE_NAME = "__Host-sscms_session"
         self.REMEMBER_COOKIE_SECURE = True
         self.FORCE_HTTPS = True
+        # Host header validation: only answer for our own domain names (comma separated in .env).
+        hosts = _split_keys(os.environ.get("TRUSTED_HOSTS"))
+        self.TRUSTED_HOSTS = hosts or None
         # Admin accounts must use two-step verification in production unless switched off on purpose.
         self.REQUIRE_ADMIN_MFA = os.environ.get("REQUIRE_ADMIN_MFA", "1") == "1"
 

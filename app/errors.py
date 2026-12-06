@@ -8,7 +8,7 @@ log line, without the page revealing anything about how the system works inside.
 """
 import uuid
 
-from flask import render_template, request
+from flask import Response, render_template, request
 from flask_wtf.csrf import CSRFError
 
 _MESSAGES = {
@@ -24,8 +24,14 @@ _MESSAGES = {
 
 def _render(code, incident=None, title=None, message=None):
     default_title, default_message = _MESSAGES.get(code, _MESSAGES[500])
-    return render_template("errors/error.html", code=code, title=title or default_title,
-                           message=message or default_message, incident=incident), code
+    title, message = title or default_title, message or default_message
+    try:
+        return render_template("errors/error.html", code=code, title=title, message=message, incident=incident), code
+    except Exception:  # noqa: BLE001 - deliberate last-resort handler
+        # Fail securely: some errors happen before Flask can build URLs (for example a Host header
+        # that is not in TRUSTED_HOSTS), so the normal page cannot be drawn. A plain text answer
+        # still tells the user what happened without exposing any details.
+        return Response(f"{code} {title}. {message}", status=code, mimetype="text/plain")
 
 
 def register_error_handlers(app):
