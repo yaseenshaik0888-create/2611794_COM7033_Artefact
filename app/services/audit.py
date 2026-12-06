@@ -109,7 +109,7 @@ def verify_chain():
     expected_prev = GENESIS_HASH
     checked = 0
     rows = conn.execute(
-        "SELECT id, " + ", ".join(_FIELDS) + ", prev_hash, entry_hash FROM audit_log ORDER BY id"
+        "SELECT id, " + ", ".join(_FIELDS) + ", prev_hash, entry_hash FROM audit_log ORDER BY id"  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
     )
     for row in rows:
         values = tuple(row[name] for name in _FIELDS)
@@ -143,9 +143,9 @@ def list_entries(action=None, outcome=None, actor_user_id=None, date_from=None, 
     where_sql = (" WHERE " + " AND ".join(where)) if where else ""
     conn = get_db("audit")
     page = clamp_page(page)
-    total = conn.execute(f"SELECT COUNT(*) FROM audit_log{where_sql}", params).fetchone()[0]
+    total = conn.execute(f"SELECT COUNT(*) FROM audit_log{where_sql}", params).fetchone()[0]  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
     rows = conn.execute(
-        f"SELECT id, {', '.join(_FIELDS)}, entry_hash FROM audit_log{where_sql} ORDER BY id DESC LIMIT ? OFFSET ?",
+        f"SELECT id, {', '.join(_FIELDS)}, entry_hash FROM audit_log{where_sql} ORDER BY id DESC LIMIT ? OFFSET ?",  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
         [*params, per_page, (page - 1) * per_page],
     ).fetchall()
     return Page(items=rows, page=page, per_page=per_page, total=total)
@@ -153,7 +153,7 @@ def list_entries(action=None, outcome=None, actor_user_id=None, date_from=None, 
 
 def recent(limit=8):
     return get_db("audit").execute(
-        f"SELECT id, {', '.join(_FIELDS)} FROM audit_log ORDER BY id DESC LIMIT ?", (limit,)
+        f"SELECT id, {', '.join(_FIELDS)} FROM audit_log ORDER BY id DESC LIMIT ?", (limit,)  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
     ).fetchall()
 
 

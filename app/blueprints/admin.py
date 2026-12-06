@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
-from ..forms import AssignForm, ConfirmForm, CreateUserForm, RoleForm
+from ..forms import AssignForm, ConfirmForm, CreateUserForm, RoleForm, choice
 from ..models import CATEGORIES, ROLE_LABELS, ROLES, STATUSES
 from ..repositories import cases as cases_repo
 from ..repositories import users as users_repo
@@ -88,7 +88,7 @@ def _case_or_404(reference):
 
 def _assign_form(case_row):
     form = AssignForm()
-    form.staff_id.choices = [(row["id"], row["full_name"]) for row in users_repo.list_active_staff()]
+    form.staff_id.choices = [choice(row["id"], row["full_name"]) for row in users_repo.list_active_staff()]
     if request.method == "GET" and case_row["assigned_staff_id"]:
         form.staff_id.data = case_row["assigned_staff_id"]
     return form

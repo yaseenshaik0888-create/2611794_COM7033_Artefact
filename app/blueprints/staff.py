@@ -7,7 +7,7 @@ only returns a case if it is assigned to the logged-in staff member (threat T-21
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
-from ..forms import MessageForm, NoteForm, PriorityForm, StatusForm
+from ..forms import MessageForm, NoteForm, PriorityForm, StatusForm, choice
 from ..models import STATUSES
 from ..repositories import cases as cases_repo
 from ..security import guard_blueprint
@@ -40,7 +40,7 @@ def _assigned_case_or_404(reference):
 
 def _status_form(case_row):
     form = StatusForm()
-    form.new_status.choices = [(s, s) for s in workflow.allowed_next_statuses(case_row["status"])]
+    form.new_status.choices = [choice(s) for s in workflow.allowed_next_statuses(case_row["status"])]
     return form
 
 

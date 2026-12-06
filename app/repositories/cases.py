@@ -68,13 +68,13 @@ def create_case(student_user_id, category, summary_enc, description_enc, consent
 
 def get_by_reference(reference):
     """Admin scope: any case."""
-    return _db().execute(f"SELECT {_CASE_COLUMNS} FROM support_cases WHERE reference = ?", (reference,)).fetchone()
+    return _db().execute(f"SELECT {_CASE_COLUMNS} FROM support_cases WHERE reference = ?", (reference,)).fetchone()  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
 
 
 def get_for_student(reference, student_user_id):
     """Student scope: only the student's own case, otherwise None."""
     return _db().execute(
-        f"SELECT {_CASE_COLUMNS} FROM support_cases WHERE reference = ? AND student_user_id = ?",
+        f"SELECT {_CASE_COLUMNS} FROM support_cases WHERE reference = ? AND student_user_id = ?",  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
         (reference, student_user_id),
     ).fetchone()
 
@@ -82,7 +82,7 @@ def get_for_student(reference, student_user_id):
 def get_for_staff(reference, staff_user_id):
     """Staff scope: only cases assigned to this staff member and not archived, otherwise None."""
     return _db().execute(
-        f"SELECT {_CASE_COLUMNS} FROM support_cases "
+        f"SELECT {_CASE_COLUMNS} FROM support_cases "  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
         "WHERE reference = ? AND assigned_staff_id = ? AND is_archived = 0",
         (reference, staff_user_id),
     ).fetchone()
@@ -90,12 +90,20 @@ def get_for_staff(reference, staff_user_id):
 
 # ---------------------------------------------------------------- lists
 
-def _paged(where, params, page, per_page, order="created_at DESC"):
+# The only orderings a list may use. Callers pass a key, never SQL text.
+_ORDERINGS = {
+    "newest": "created_at DESC, id DESC",
+    "recently_updated": "updated_at DESC, id DESC",
+}
+
+
+def _paged(where, params, page, per_page, ordering="newest"):
+    order = _ORDERINGS[ordering]
     where_sql = (" WHERE " + " AND ".join(where)) if where else ""
     page = clamp_page(page)
-    total = _db().execute(f"SELECT COUNT(*) FROM support_cases{where_sql}", params).fetchone()[0]
+    total = _db().execute(f"SELECT COUNT(*) FROM support_cases{where_sql}", params).fetchone()[0]  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
     rows = _db().execute(
-        f"SELECT {_CASE_COLUMNS} FROM support_cases{where_sql} ORDER BY {order} LIMIT ? OFFSET ?",
+        f"SELECT {_CASE_COLUMNS} FROM support_cases{where_sql} ORDER BY {order} LIMIT ? OFFSET ?",  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
         [*params, per_page, (page - 1) * per_page],
     ).fetchall()
     return Page(items=rows, page=page, per_page=per_page, total=total)
@@ -111,7 +119,7 @@ def list_for_staff(staff_user_id, status=None, page=1, per_page=15):
         where.append("status = ?")
         params.append(status)
     # Most recently updated first, so staff see active work at the top.
-    return _paged(where, params, page, per_page, order="updated_at DESC")
+    return _paged(where, params, page, per_page, ordering="recently_updated")
 
 
 def list_all(status=None, category=None, assignment=None, archived="active", page=1, per_page=15):
@@ -147,7 +155,7 @@ def count_by_status(student_user_id=None, staff_user_id=None):
         where.append("assigned_staff_id = ?")
         params.append(staff_user_id)
     rows = _db().execute(
-        "SELECT status, COUNT(*) AS n FROM support_cases WHERE " + " AND ".join(where) + " GROUP BY status",
+        "SELECT status, COUNT(*) AS n FROM support_cases WHERE " + " AND ".join(where) + " GROUP BY status",  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
         params,
     ).fetchall()
     return {row["status"]: row["n"] for row in rows}

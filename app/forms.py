@@ -11,6 +11,7 @@ import re
 
 from flask_wtf import FlaskForm
 from wtforms import BooleanField, EmailField, PasswordField, SelectField, StringField, TextAreaField
+from wtforms.fields.choices import SelectChoice
 from wtforms.validators import AnyOf, DataRequired, Email, EqualTo, Length, Regexp, ValidationError
 
 from .models import CATEGORIES, PRIORITIES, SPECIAL_CATEGORIES, STATUSES
@@ -22,6 +23,11 @@ NAME_PATTERN = r"^[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ' .\-]{1,99}$"
 COURSE_PATTERN = r"^[A-Za-z0-9À-ɏ][A-Za-z0-9À-ɏ ,.&()'\-]{1,119}$"
 # Student ID format used by this university: one letter followed by seven digits, e.g. S2400001.
 STUDENT_NUMBER_PATTERN = r"^[A-Za-z]\d{7}$"
+
+
+def choice(value, label=None):
+    """One option for a drop-down list (WTForms 3.3 style)."""
+    return SelectChoice(value=value, label=label if label is not None else str(value))
 
 
 def _strip(value):
@@ -133,7 +139,7 @@ class NewCaseForm(FlaskForm):
     category = SelectField(
         "Support category",
         # The first option is an empty prompt; AnyOf below makes sure only real categories pass.
-        choices=[("", "Choose a category")] + [(c, c) for c in CATEGORIES],
+        choices=[choice("", "Choose a category")] + [choice(c) for c in CATEGORIES],
         validators=[DataRequired(message="Please choose a category."),
                     AnyOf(CATEGORIES, message="Please choose a valid category.")],
     )
@@ -176,7 +182,7 @@ class StatusForm(FlaskForm):
 
 
 class PriorityForm(FlaskForm):
-    priority = SelectField("Priority", choices=[(p, p) for p in PRIORITIES],
+    priority = SelectField("Priority", choices=[choice(p) for p in PRIORITIES],
                            validators=[DataRequired(), AnyOf(PRIORITIES)])
 
 
@@ -210,7 +216,7 @@ class CreateUserForm(_PasswordPolicyMixin, FlaskForm):
     )
     email = EmailField("Email address", filters=[_strip],
                        validators=[DataRequired(), Length(max=254), Email(check_deliverability=False)])
-    role = SelectField("Role", choices=[("staff", "Support staff"), ("admin", "Administrator")],
+    role = SelectField("Role", choices=[choice("staff", "Support staff"), choice("admin", "Administrator")],
                        validators=[DataRequired(), AnyOf(["staff", "admin"])])
     password = PasswordField("Initial password", validators=[DataRequired()], render_kw={"autocomplete": "new-password"})
     confirm_password = PasswordField(
@@ -224,7 +230,7 @@ class CreateUserForm(_PasswordPolicyMixin, FlaskForm):
 
 
 class RoleForm(FlaskForm):
-    role = SelectField("New role", choices=[("staff", "Support staff"), ("admin", "Administrator")],
+    role = SelectField("New role", choices=[choice("staff", "Support staff"), choice("admin", "Administrator")],
                        validators=[DataRequired(), AnyOf(["staff", "admin"])])
     confirm = BooleanField("I confirm this change of access rights",
                            validators=[DataRequired(message="Please tick the box to confirm.")])
