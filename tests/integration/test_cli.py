@@ -96,3 +96,14 @@ def test_seeded_accounts_have_unique_salted_hashes(app):
     with raw_db(app, "users") as conn:
         hashes = [row[0] for row in conn.execute("SELECT password_hash FROM users")]
     assert len(set(hashes)) == len(hashes) == 7
+
+def test_show_encrypted_prints_only_ciphertext_and_hashes(app):
+    runner = app.test_cli_runner()
+    runner.invoke(args=["seed-demo"])
+    result = runner.invoke(args=["show-encrypted"])
+    assert result.exit_code == 0
+    # Fernet tokens start with gAAAAA and bcrypt hashes with $2b$.
+    assert "summary_enc     = gAAAAA" in result.output and "body_enc = gAAAAA" in result.output
+    assert "$2b$" in result.output
+    # The plain text of the seeded case must not appear, because it is stored encrypted.
+    assert "Extension request" not in result.output and "chest infection" not in result.output

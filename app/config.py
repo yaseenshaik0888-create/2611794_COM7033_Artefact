@@ -114,7 +114,7 @@ class BaseConfig:
         if missing:
             raise RuntimeError(
                 "Missing required settings: " + ", ".join(missing)
-                + ". Run 'python scripts/generate_env.py' to create a .env file with new keys."
+                + ". Run 'python -m app.keygen' to create a .env file with new keys."
             )
 
 
