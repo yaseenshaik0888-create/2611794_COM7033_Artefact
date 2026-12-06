@@ -10,9 +10,10 @@ remove them, so the rules below are the ones that really count.
 import re
 
 from flask_wtf import FlaskForm
-from wtforms import BooleanField, EmailField, PasswordField, StringField
-from wtforms.validators import DataRequired, Email, EqualTo, Length, Regexp, ValidationError
+from wtforms import BooleanField, EmailField, PasswordField, SelectField, StringField, TextAreaField
+from wtforms.validators import AnyOf, DataRequired, Email, EqualTo, Length, Regexp, ValidationError
 
+from .models import CATEGORIES, SPECIAL_CATEGORIES
 from .services.passwords import password_problems
 
 # Allow-list patterns. Names may contain letters (including accented letters), spaces,
@@ -108,6 +109,46 @@ class ChangePasswordForm(_PasswordPolicyMixin, FlaskForm):
         self._check_policy(field, email=self._user_email, full_name=self._user_name)
         if field.data and field.data == self.current_password.data:
             raise ValidationError("The new password must be different from the current one.")
+
+
+class NewCaseForm(FlaskForm):
+    category = SelectField(
+        "Support category",
+        # The first option is an empty prompt; AnyOf below makes sure only real categories pass.
+        choices=[("", "Choose a category")] + [(c, c) for c in CATEGORIES],
+        validators=[DataRequired(message="Please choose a category."),
+                    AnyOf(CATEGORIES, message="Please choose a valid category.")],
+    )
+    summary = StringField(
+        "Short summary", filters=[_strip],
+        validators=[DataRequired(), Length(min=5, max=120)],
+        render_kw={"maxlength": 120},
+    )
+    description = TextAreaField(
+        "Describe what you need help with",
+        filters=[lambda value: normalise_whitespace(value)],
+        validators=[DataRequired(), Length(min=20, max=4000)],
+        render_kw={"maxlength": 4000, "rows": 8},
+    )
+    special_category_consent = BooleanField(
+        "I give my explicit consent for the Student Support Service to store and use the health, "
+        "wellbeing or disability information in this request to provide me with support."
+    )
+
+    def validate_special_category_consent(self, field):
+        # UK GDPR Article 9: health data needs a lawful condition. We use explicit consent,
+        # so the request is refused without it. The database CHECK enforces the same rule.
+        if self.category.data in SPECIAL_CATEGORIES and not field.data:
+            raise ValidationError("Consent is needed for Wellbeing and Disability requests.")
+
+
+class MessageForm(FlaskForm):
+    message = TextAreaField(
+        "Message",
+        filters=[lambda value: normalise_whitespace(value)],
+        validators=[DataRequired(), Length(min=2, max=2000)],
+        render_kw={"maxlength": 2000, "rows": 4},
+    )
 
 
 def normalise_whitespace(text):

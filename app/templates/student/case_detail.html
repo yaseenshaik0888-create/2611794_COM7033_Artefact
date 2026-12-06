@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_macros.html" import render_field, status_badge, category_badge %}
+{% block title %}Case {{ case.reference }}{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('student.dashboard') }}">My cases</a> / {{ case.reference }}</nav>
+<div class="page-header">
+  <div>
+    <h1>{{ case.summary }}</h1>
+    <p><span class="mono">{{ case.reference }}</span> &middot; {{ category_badge(case.category) }} &middot; {{ status_badge(case.status, case.is_archived) }}</p>
+  </div>
+</div>
+
+<div class="layout-main-side">
+  <div>
+    <section class="card" aria-labelledby="desc-title">
+      <h2 id="desc-title">Your request</h2>
+      <p class="case-text">{{ case.description }}</p>
+    </section>
+
+    <section class="card" aria-labelledby="history-title">
+      <h2 id="history-title">Updates</h2>
+      {% include "cases/_timeline.html" %}
+    </section>
+
+    <section class="card" aria-labelledby="reply-title">
+      <h2 id="reply-title">Reply to the support team</h2>
+      {% if case.open_for_messages %}
+        <form method="post" action="{{ url_for('student.reply', reference=case.reference) }}" novalidate>
+          {{ form.hidden_tag() }}
+          {{ render_field(form.message, help="Your caseworker will see this message on your case.") }}
+          <div class="form-actions"><button type="submit" class="btn btn-primary">Send message</button></div>
+        </form>
+      {% else %}
+        <p class="muted">This case is closed, so new messages cannot be added. If you need more help, please submit a new request.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="card" aria-labelledby="details-title">
+    <h2 id="details-title">Case details</h2>
+    <dl class="detail-list">
+      <dt>Reference</dt><dd class="mono">{{ case.reference }}</dd>
+      <dt>Category</dt><dd>{{ case.category }}</dd>
+      <dt>Status</dt><dd>{{ status_badge(case.status, case.is_archived) }}</dd>
+      <dt>Assigned support</dt><dd>{{ case.assigned_staff or 'Not yet assigned' }}</dd>
+      <dt>Submitted</dt><dd>{{ case.created_at|datetime }}</dd>
+      <dt>Last updated</dt><dd>{{ case.updated_at|datetime }}</dd>
+      {% if case.consent_at %}<dt>Consent given</dt><dd>{{ case.consent_at|datetime }}</dd>{% endif %}
+    </dl>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import render_field, render_checkbox %}
+{% block title %}New support request{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('student.dashboard') }}">My cases</a> / New request</nav>
+<div class="layout-main-side">
+  <div class="card">
+    <h1>New support request</h1>
+    <p class="muted">Tell us what is happening. Only the Student Support team can read your request.</p>
+    <form method="post" action="{{ url_for('student.new_case') }}" novalidate>
+      {{ form.hidden_tag() }}
+      {{ render_field(form.category) }}
+      <div id="consent-box" class="consent-box" data-special="{{ special_categories|join(',') }}">
+        <p class="small mb-0"><strong>Wellbeing and disability information is special category data.</strong>
+           It is protected by extra legal rules. We need your explicit consent before we store it.
+           It will be encrypted and only seen by your caseworker and service administrators.</p>
+        {{ render_checkbox(form.special_category_consent) }}
+      </div>
+      {{ render_field(form.summary, help="A short title for your request, for example 'Extension for coursework deadline'.") }}
+      {{ render_field(form.description, help="Between 20 and 4000 characters. Please do not include passwords or bank details.") }}
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Submit request</button>
+        <a href="{{ url_for('student.dashboard') }}">Cancel</a>
+      </div>
+    </form>
+  </div>
+  <aside class="card">
+    <h2>What happens next</h2>
+    <ul class="check-list">
+      <li>Your request gets a case reference straight away, with status <strong>New</strong>.</li>
+      <li>An administrator assigns it to a member of the support team.</li>
+      <li>Your caseworker may ask you for more information. The status then shows <strong>Awaiting Student</strong>.</li>
+      <li>You can reply on the case page at any time until the case is closed.</li>
+    </ul>
+    <div class="notice warning small mt-1">If you are in immediate danger, call 999. For urgent emotional support you can call Samaritans on 116 123.</div>
+  </aside>
+</div>
+{% endblock %}
