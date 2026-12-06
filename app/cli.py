@@ -24,7 +24,9 @@ from .services import audit, crypto, passwords, workflow
 
 # Shared password for the synthetic demo accounts only. It is printed in the README so that
 # markers can log in. The seed command refuses to run in production, so it cannot reach a real system.
-DEMO_PASSWORD = "Demo-Passphrase-2026"  # nosec B105 - shared password for SYNTHETIC demo accounts only; seeding is refused in production
+# Bandit B105 note: this is the shared password of the SYNTHETIC demo accounts only. It is
+# documented in the README for marking, and the seed command refuses to run in production.
+DEMO_PASSWORD = "Demo-Passphrase-2026"  # nosec B105
 
 
 def register_cli(app):
