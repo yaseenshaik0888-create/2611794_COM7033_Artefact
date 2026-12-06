@@ -57,6 +57,10 @@ def create_app(config_name=None, overrides=None):
     from . import db
 
     db.init_app(app)
+    # Build the field cipher now, so a wrong encryption key stops the app at start-up.
+    from .services import crypto
+
+    crypto.init_app(app)
     # Importing this module registers the Flask-Login user loader.
     from . import security  # noqa: F401
 
