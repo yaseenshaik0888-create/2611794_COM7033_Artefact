@@ -70,6 +70,10 @@ def create_app(config_name=None, overrides=None):
     _register_blueprints(app)
     _register_template_helpers(app)
 
+    from .errors import register_error_handlers
+
+    register_error_handlers(app)
+
     app.logger.info("SSCMS started with '%s' configuration", app.config["ENV_NAME"])
     return app
 
