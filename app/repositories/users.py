@@ -23,12 +23,12 @@ def _db():
 # ---------------------------------------------------------------- lookups
 
 def get_by_id(user_id):
-    return _db().execute(f"SELECT {_USER_COLUMNS} FROM users WHERE id = ?", (user_id,)).fetchone()
+    return _db().execute(f"SELECT {_USER_COLUMNS} FROM users WHERE id = ?", (user_id,)).fetchone()  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
 
 
 def get_by_email(email):
     # The column uses COLLATE NOCASE, so the lookup is not case sensitive.
-    return _db().execute(f"SELECT {_USER_COLUMNS} FROM users WHERE email = ?", (email.strip(),)).fetchone()
+    return _db().execute(f"SELECT {_USER_COLUMNS} FROM users WHERE email = ?", (email.strip(),)).fetchone()  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
 
 
 def email_exists(email):
@@ -45,7 +45,7 @@ def get_users_by_ids(user_ids):
     ids = sorted({uid for uid in user_ids if uid is not None})
     if not ids:
         return {}
-    sql = f"SELECT id, full_name, email, role, student_number, course FROM users WHERE id IN ({placeholders(len(ids))})"
+    sql = f"SELECT id, full_name, email, role, student_number, course FROM users WHERE id IN ({placeholders(len(ids))})"  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
     return {row["id"]: row for row in _db().execute(sql, ids).fetchall()}
 
 
@@ -68,9 +68,9 @@ def list_users(role=None, search=None, page=1, per_page=20):
         params.extend([pattern, pattern, pattern])
     where_sql = (" WHERE " + " AND ".join(where)) if where else ""
     page = clamp_page(page)
-    total = _db().execute(f"SELECT COUNT(*) FROM users{where_sql}", params).fetchone()[0]
+    total = _db().execute(f"SELECT COUNT(*) FROM users{where_sql}", params).fetchone()[0]  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
     rows = _db().execute(
-        f"SELECT {_USER_COLUMNS} FROM users{where_sql} ORDER BY role, full_name, id LIMIT ? OFFSET ?",
+        f"SELECT {_USER_COLUMNS} FROM users{where_sql} ORDER BY role, full_name, id LIMIT ? OFFSET ?",  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
         [*params, per_page, (page - 1) * per_page],
     ).fetchall()
     return Page(items=rows, page=page, per_page=per_page, total=total)
