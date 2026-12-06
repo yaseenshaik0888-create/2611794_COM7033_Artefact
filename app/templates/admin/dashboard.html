@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}Service overview{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Service overview</h1>
+    <p>Workload, allocation and security activity for the Student Support Service.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-primary" href="{{ url_for('admin.cases', assigned='unassigned') }}">Assign new cases</a>
+    <a class="btn btn-secondary" href="{{ url_for('admin.user_new') }}">Create staff account</a>
+  </div>
+</div>
+
+<div class="grid grid-4" aria-label="Key figures">
+  <div class="stat"><a href="{{ url_for('admin.cases') }}"><div class="stat-value">{{ stats.open_total }}</div><div class="stat-label">Active cases</div></a></div>
+  <div class="stat"><a href="{{ url_for('admin.cases', assigned='unassigned') }}"><div class="stat-value">{{ stats.unassigned }}</div><div class="stat-label">Waiting for assignment</div></a></div>
+  <div class="stat"><a href="{{ url_for('admin.users') }}"><div class="stat-value">{{ stats.locked }}</div><div class="stat-label">Locked accounts</div></a></div>
+  <div class="stat"><a href="{{ url_for('admin.audit_log', action='LOGIN_FAILED') }}"><div class="stat-value">{{ stats.failed_logins_24h }}</div><div class="stat-label">Failed logins (24 hours)</div></a></div>
+</div>
+
+<div class="grid grid-2 mt-1">
+  <section class="card" aria-labelledby="status-title">
+    <h2 id="status-title">Active cases by status</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Status</th><th scope="col" class="text-right">Cases</th></tr></thead>
+        <tbody>
+          {% for s in statuses %}
+            <tr><td><a href="{{ url_for('admin.cases', status=s) }}">{{ status_badge(s) }}</a></td><td class="text-right">{{ stats.by_status.get(s, 0) }}</td></tr>
+          {% endfor %}
+          <tr><td><a href="{{ url_for('admin.cases', archived='archived') }}"><span class="badge badge-archived">Archived</span></a></td><td class="text-right">{{ stats.archived }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="cat-title">
+    <h2 id="cat-title">Active cases by category</h2>
+    {% for c in categories %}
+      {% set n = stats.by_category.get(c, 0) %}
+      <div class="meter-row">
+        <a href="{{ url_for('admin.cases', category=c) }}">{{ c }}</a>
+        <meter min="0" max="{{ stats.category_max or 1 }}" value="{{ n }}" aria-label="{{ c }}: {{ n }} cases">{{ n }}</meter>
+        <span class="text-right">{{ n }}</span>
+      </div>
+    {% endfor %}
+    <p class="small muted mt-1">Wellbeing and Disability cases contain special category data.</p>
+  </section>
+</div>
+
+<div class="grid grid-2">
+  <section class="card" aria-labelledby="users-title">
+    <h2 id="users-title">Accounts</h2>
+    <dl class="detail-list">
+      {% for role, label in role_labels.items() %}
+        <dt>{{ label }}</dt><dd><a href="{{ url_for('admin.users', role=role) }}">{{ stats.users_by_role.get(role, 0) }}</a></dd>
+      {% endfor %}
+      <dt>Access denied (24 hours)</dt><dd><a href="{{ url_for('admin.audit_log', action='ACCESS_DENIED') }}">{{ stats.denied_24h }}</a></dd>
+    </dl>
+  </section>
+
+  <section class="card" aria-labelledby="recent-title">
+    <div class="card-header">
+      <h2 id="recent-title">Recent audit events</h2>
+      <a href="{{ url_for('admin.audit_log') }}">View all</a>
+    </div>
+    {% if recent %}
+      <ul class="event-list small">
+        {% for e in recent %}
+          <li><span class="mono">{{ e.action }}</span> <span class="badge {{ 'badge-success' if e.outcome == 'SUCCESS' else ('badge-denied' if e.outcome == 'DENIED' else 'badge-danger') }}">{{ e.outcome }}</span>
+              <span class="muted">{{ e.occurred_at|datetime }}</span></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">No events yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

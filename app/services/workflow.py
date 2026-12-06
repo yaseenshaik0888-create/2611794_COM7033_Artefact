@@ -299,3 +299,46 @@ def staff_message(user, case_row, text):
     """Message from the assigned caseworker to the student."""
     _require_assigned_staff(user, case_row)
     return add_message(user, case_row, text)
+
+
+# ---------------------------------------------------------------- admin actions
+
+def assign_case(admin, case_row, staff_user_id):
+    """Assign (or reassign) a case to an active staff member.
+
+    The users table is in a different database, so SQLite cannot enforce this link with a
+    foreign key. We check it here instead: the target must exist, be active and be staff.
+    """
+    if admin.role != ROLE_ADMIN:
+        raise WorkflowError("Only administrators can assign cases.")
+    if case_row["is_archived"]:
+        raise WorkflowError("Archived cases cannot be reassigned.")
+    target = users_repo.get_by_id(staff_user_id)
+    if target is None or target["role"] != ROLE_STAFF or not target["is_active"]:
+        raise WorkflowError("Cases can only be assigned to an active support staff account.")
+    if case_row["assigned_staff_id"] == staff_user_id:
+        raise WorkflowError("The case is already assigned to this staff member.")
+    now = utc_now_iso()
+    old = case_row["assigned_staff_id"]
+    with transaction("cases") as conn:
+        cases_repo.set_assigned_staff(conn, case_row["id"], staff_user_id, now)
+        cases_repo.add_event(conn, case_row["id"], admin.id, "ASSIGNED",
+                             old_value=str(old) if old else None, new_value=str(staff_user_id), now=now)
+    audit.record("CASE_ASSIGNED", target_type="case", target_ref=case_row["reference"],
+                 details=f"assigned to user {staff_user_id}" + (f" (was {old})" if old else ""))
+    return target["full_name"]
+
+
+def archive_case(admin, case_row):
+    """Archive a Closed case. After this the case is read-only and leaves the active lists."""
+    if admin.role != ROLE_ADMIN:
+        raise WorkflowError("Only administrators can archive cases.")
+    if case_row["is_archived"]:
+        raise WorkflowError("This case is already archived.")
+    if case_row["status"] != STATUS_CLOSED:
+        raise WorkflowError("Only Closed cases can be archived.")
+    now = utc_now_iso()
+    with transaction("cases") as conn:
+        cases_repo.set_archived(conn, case_row["id"], admin.id, now)
+        cases_repo.add_event(conn, case_row["id"], admin.id, "ARCHIVED", now=now)
+    audit.record("CASE_ARCHIVED", target_type="case", target_ref=case_row["reference"])

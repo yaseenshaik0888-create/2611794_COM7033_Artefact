@@ -109,8 +109,9 @@ p { margin: 0 0 1rem; }
 
 /* ------------------------------------------------------------------ main layout */
 
-main { flex: 1; padding-top: 1.75rem; padding-bottom: 3rem; }
-main:focus { outline: none; }
+/* #main is used (not main) because .container would otherwise reset the top padding. */
+#main { flex: 1; padding-top: 1.75rem; padding-bottom: 3rem; }
+#main:focus { outline: none; }
 
 .page-header {
   display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
@@ -162,6 +163,9 @@ main:focus { outline: none; }
   background: var(--primary-soft); color: var(--primary-dark); font-weight: 700; font-size: 0.9rem;
 }
 .check-list { list-style: none; padding: 0; margin: 0; }
+.event-list { list-style: none; padding: 0; margin: 0; }
+.event-list li { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; padding: 0.35rem 0; border-bottom: 1px solid var(--border); }
+.event-list li:last-child { border-bottom: none; }
 .check-list li { padding-left: 1.6rem; position: relative; margin-bottom: 0.45rem; }
 .check-list li::before {
   content: ""; position: absolute; left: 0.2rem; top: 0.45rem; width: 0.55rem; height: 0.3rem;
@@ -273,7 +277,7 @@ td.nowrap, .nowrap { white-space: nowrap; }
 
 .detail-list { display: grid; grid-template-columns: max-content 1fr; gap: 0.45rem 1.25rem; margin: 0; }
 .detail-list dt { color: var(--muted); font-weight: 600; }
-.detail-list dd { margin: 0; }
+.detail-list dd { margin: 0; overflow-wrap: anywhere; min-width: 0; }
 
 .case-text {
   white-space: pre-wrap; overflow-wrap: anywhere; background: #f8fafb; border: 1px solid var(--border);

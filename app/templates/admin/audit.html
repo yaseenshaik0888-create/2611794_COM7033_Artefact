@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pagination %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Audit log</h1>
+    <p>Who did what, when, and with what outcome. Entries cannot be edited or deleted, and each one is chained to the previous one with an HMAC.</p>
+  </div>
+  <div class="page-actions">
+    <form method="post" action="{{ url_for('admin.audit_verify') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-primary">Verify integrity</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <form class="filters" method="get" action="{{ url_for('admin.audit_log') }}">
+    <div class="form-group">
+      <label for="a-action">Action</label>
+      <select id="a-action" name="action">
+        <option value="">Any action</option>
+        {% for a in actions %}<option value="{{ a }}"{% if a == filters.action %} selected{% endif %}>{{ a }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="a-outcome">Outcome</label>
+      <select id="a-outcome" name="outcome">
+        <option value="">Any outcome</option>
+        {% for o in outcomes %}<option value="{{ o }}"{% if o == filters.outcome %} selected{% endif %}>{{ o }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="a-user">User ID</label>
+      <input id="a-user" type="number" name="user" min="1" value="{{ filters.actor_user_id or '' }}">
+    </div>
+    <div class="form-group">
+      <label for="a-from">From</label>
+      <input id="a-from" type="date" name="from" value="{{ day_from.isoformat() if day_from else '' }}">
+    </div>
+    <div class="form-group">
+      <label for="a-to">To</label>
+      <input id="a-to" type="date" name="to" value="{{ day_to.isoformat() if day_to else '' }}">
+    </div>
+    <button type="submit" class="btn btn-secondary">Filter</button>
+    <a href="{{ url_for('admin.audit_log') }}">Reset</a>
+  </form>
+</div>
+
+{% if page.items %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th scope="col">#</th><th scope="col">Time (UTC)</th><th scope="col">User</th><th scope="col">Action</th>
+            <th scope="col">Target</th><th scope="col">Outcome</th><th scope="col">IP address</th><th scope="col">Details</th></tr>
+      </thead>
+      <tbody>
+        {% for e in page.items %}
+          {% set actor = actors.get(e.actor_user_id) %}
+          <tr>
+            <td class="mono">{{ e.id }}</td>
+            <td class="nowrap">{{ e.occurred_at|datetime }}</td>
+            <td>{% if actor %}<a href="{{ url_for('admin.user_detail', user_id=actor.id) }}">{{ actor.full_name }}</a><div class="small muted">{{ e.actor_role }}</div>{% else %}<span class="muted">Anonymous</span>{% endif %}</td>
+            <td class="mono">{{ e.action }}</td>
+            <td class="mono small">{{ e.target_type or '' }} {{ e.target_ref or '' }}</td>
+            <td><span class="badge {{ 'badge-success' if e.outcome == 'SUCCESS' else ('badge-denied' if e.outcome == 'DENIED' else 'badge-danger') }}">{{ e.outcome }}</span></td>
+            <td class="mono small">{{ e.ip_address or '-' }}</td>
+            <td class="small">{{ e.details or '' }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pagination(page, 'admin.audit_log', **link_args) }}
+{% else %}
+  <div class="card empty-state"><p>No audit entries match these filters.</p></div>
+{% endif %}
+{% endblock %}

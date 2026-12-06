@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, category_badge, priority_badge, pagination %}
+{% block title %}All cases{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>All cases</h1>
+    <p>Filter cases, assign them to support staff and archive closed cases.</p>
+  </div>
+</div>
+
+<div class="card">
+  <form class="filters" method="get" action="{{ url_for('admin.cases') }}">
+    <div class="form-group">
+      <label for="f-status">Status</label>
+      <select id="f-status" name="status">
+        <option value="">Any status</option>
+        {% for s in statuses %}<option value="{{ s }}"{% if s == filters.status %} selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="f-category">Category</label>
+      <select id="f-category" name="category">
+        <option value="">Any category</option>
+        {% for c in categories %}<option value="{{ c }}"{% if c == filters.category %} selected{% endif %}>{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="f-assigned">Assigned to</label>
+      <select id="f-assigned" name="assigned">
+        <option value="">Anyone</option>
+        <option value="unassigned"{% if filters.assignment == 'unassigned' %} selected{% endif %}>Not assigned</option>
+        {% for s in staff %}<option value="{{ s.id }}"{% if filters.assignment == s.id %} selected{% endif %}>{{ s.full_name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="f-archived">Records</label>
+      <select id="f-archived" name="archived">
+        <option value="active"{% if filters.archived == 'active' %} selected{% endif %}>Active only</option>
+        <option value="archived"{% if filters.archived == 'archived' %} selected{% endif %}>Archived only</option>
+        <option value="all"{% if filters.archived == 'all' %} selected{% endif %}>All</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-secondary">Apply filters</button>
+    <a href="{{ url_for('admin.cases') }}">Reset</a>
+  </form>
+</div>
+
+{% if cases %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th scope="col">Reference</th><th scope="col">Student</th><th scope="col">Summary</th><th scope="col">Category</th>
+            <th scope="col">Priority</th><th scope="col">Status</th><th scope="col">Assigned support</th><th scope="col">Submitted</th></tr>
+      </thead>
+      <tbody>
+        {% for case in cases %}
+          <tr>
+            <td class="nowrap"><a class="mono" href="{{ url_for('admin.case_detail', reference=case.reference) }}">{{ case.reference }}</a></td>
+            <td>{{ case.student_name }}<div class="small muted">{{ case.student_number }}</div></td>
+            <td>{{ case.summary }}</td>
+            <td>{{ category_badge(case.category) }}</td>
+            <td>{{ priority_badge(case.priority) }}</td>
+            <td>{{ status_badge(case.status, case.is_archived) }}</td>
+            <td>{{ case.assigned_staff or 'Not assigned' }}</td>
+            <td class="nowrap">{{ case.created_at|date }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pagination(page, 'admin.cases', **link_args) }}
+{% else %}
+  <div class="card empty-state"><p>No cases match these filters.</p></div>
+{% endif %}
+{% endblock %}

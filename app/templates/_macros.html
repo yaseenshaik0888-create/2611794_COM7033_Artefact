@@ -26,15 +26,17 @@
   </div>
 {% endmacro %}
 
-{% macro render_checkbox(field, help=None) %}
+{% macro render_checkbox(field, help=None, id=None) %}
+  {# id lets a page with several similar forms keep every element id unique. #}
+  {% set fid = id or field.id %}
   <div class="form-group">
     <div class="checkbox">
-      {% if field.errors %}{{ field(aria_invalid='true', aria_describedby=field.id ~ '-error') }}{% else %}{{ field() }}{% endif %}
-      {{ field.label() }}
+      {% if field.errors %}{{ field(id=fid, aria_invalid='true', aria_describedby=fid ~ '-error') }}{% else %}{{ field(id=fid) }}{% endif %}
+      {{ field.label(for_=fid) }}
     </div>
     {% if help %}<div class="help">{{ help }}</div>{% endif %}
     {% if field.errors %}
-      <div class="field-error" id="{{ field.id }}-error">{% for error in field.errors %}<div>{{ error }}</div>{% endfor %}</div>
+      <div class="field-error" id="{{ fid }}-error">{% for error in field.errors %}<div>{{ error }}</div>{% endfor %}</div>
     {% endif %}
   </div>
 {% endmacro %}

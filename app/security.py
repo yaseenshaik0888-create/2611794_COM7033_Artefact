@@ -24,7 +24,7 @@ NAV_ITEMS = {
         ("admin.dashboard", "Overview", "admin.dashboard"),
         ("admin.cases", "All cases", "admin.case"),
         ("admin.users", "Users", "admin.user"),
-        ("admin.audit", "Audit log", "admin.audit"),
+        ("admin.audit_log", "Audit log", "admin.audit"),
     ],
 }
 PUBLIC_NAV = [("main.index", "Home", "main.index"), ("main.privacy", "Privacy notice", "main.privacy")]
