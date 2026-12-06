@@ -30,7 +30,7 @@ dist/
 venv/
 env/
 
-# Test and coverage output (the summary reports in docs/ are kept)
+# Test and coverage output
 .pytest_cache/
 .coverage
 .coverage.*

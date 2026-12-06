@@ -10,9 +10,12 @@ Operator commands, run with "flask --app wsgi <command>".
     verify-audit   check the HMAC chain of the audit log (exit code 1 if broken)
     rotate-keys    re-encrypt all encrypted fields with the newest Fernet key
     purge-expired  delete archived cases that are older than the retention period
+    show-encrypted print raw database rows, to show that sensitive fields are encrypted
 """
+import sqlite3
 import sys
 from datetime import timedelta
+from pathlib import Path
 
 import click
 from flask import current_app
@@ -39,6 +42,7 @@ def register_cli(app):
     app.cli.add_command(verify_audit_command)
     app.cli.add_command(rotate_keys_command)
     app.cli.add_command(purge_expired_command)
+    app.cli.add_command(show_encrypted_command)
 
 
 @click.command("init-db")
@@ -68,6 +72,37 @@ def create_admin_command(email, name, password):
         audit.record("USER_CREATED", target_type="account", target_ref=user_id,
                      details="first administrator created from the command line")
     click.echo(f"Administrator account created for {email}.")
+
+
+def _short(value, width=60):
+    text = str(value)
+    return text if len(text) <= width else text[:width] + "..."
+
+
+@click.command("show-encrypted")
+@with_appcontext
+def show_encrypted_command():
+    """Show what an attacker would see if they copied the database files.
+
+    The files are opened directly with sqlite3, without the encryption keys, exactly as a stolen
+    copy would be read. Sensitive fields appear only as Fernet ciphertext, passwords only as bcrypt
+    hashes, and cases.db holds no names, emails or student numbers. Used in the demonstration.
+    """
+    data_dir = Path(current_app.config["DATA_DIR"])
+    with sqlite3.connect(data_dir / "cases.db") as conn:
+        click.echo("cases.db  support_cases (first 3 rows, read directly from the file)")
+        for row in conn.execute("SELECT reference, student_user_id, category, status, summary_enc, "
+                                "description_enc FROM support_cases ORDER BY id LIMIT 3"):
+            click.echo(f"  {row[0]}  student_user_id={row[1]}  {row[2]}  {row[3]}")
+            click.echo(f"    summary_enc     = {_short(row[4])}")
+            click.echo(f"    description_enc = {_short(row[5])}")
+        click.echo("cases.db  case_notes (internal staff notes)")
+        for row in conn.execute("SELECT case_id, body_enc FROM case_notes ORDER BY id LIMIT 2"):
+            click.echo(f"  case_id={row[0]}  body_enc = {_short(row[1])}")
+    with sqlite3.connect(data_dir / "users.db") as conn:
+        click.echo("users.db  users (password column)")
+        for row in conn.execute("SELECT email, role, password_hash FROM users ORDER BY id LIMIT 3"):
+            click.echo(f"  {row[0]:<38} {row[1]:<8} {_short(row[2], 40)}")
 
 
 @click.command("verify-audit")
