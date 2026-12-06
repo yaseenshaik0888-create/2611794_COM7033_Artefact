@@ -61,8 +61,11 @@ def create_app(config_name=None, overrides=None):
     from .services import crypto
 
     crypto.init_app(app)
-    # Importing this module registers the Flask-Login user loader.
-    from . import security  # noqa: F401
+    # Importing this module registers the Flask-Login user loader. init_app adds the session
+    # timeout check and the no-store cache header that run on every request.
+    from . import security
+
+    security.init_app(app)
 
     _register_blueprints(app)
     _register_template_helpers(app)
@@ -96,6 +99,11 @@ def _init_extensions(app):
 def _register_blueprints(app):
     """Each role has its own blueprint, so that one guard can protect a whole area.
     Blueprints are added here as each feature is built."""
+    from .blueprints.auth import bp as auth_bp
+    from .blueprints.main import bp as main_bp
+
+    app.register_blueprint(main_bp)
+    app.register_blueprint(auth_bp)
 
 
 def _register_template_helpers(app):

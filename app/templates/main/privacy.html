@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Privacy notice{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Privacy notice</h1>
+    <p>How the Student Support Service uses your information in this case management system.</p>
+  </div>
+</div>
+
+<article class="card prose">
+  <div class="notice small">This is a demonstration system. All accounts and cases in it are synthetic (made up) and do not relate to real people.</div>
+
+  <h2>Who is responsible for your information</h2>
+  <p>The university is the data controller. The Student Support Service runs this system. You can contact the
+     university Data Protection Officer at <span class="mono">dpo@university.example</span>.</p>
+
+  <h2>What we collect</h2>
+  <ul>
+    <li>Your Student ID, full name, course and university email address, to identify you and contact you about your request.</li>
+    <li>The category, summary and description of each support request, and the messages you send.</li>
+    <li>Notes written by support staff about your case. These are internal staff notes and are not shown in your account.</li>
+    <li>Security records: when you log in, which records were opened or changed and from which network address. These are kept so that the service can show who accessed your information.</li>
+  </ul>
+  <p>We do not ask for your date of birth, home address or phone number in this system, because they are not needed to handle a request (data minimisation).</p>
+
+  <h2>Special category information</h2>
+  <p>Requests about wellbeing or disability usually contain information about your health. UK data protection law treats this as
+     special category data and gives it extra protection. Before you submit a Wellbeing or Disability request we ask for your
+     explicit consent, and we record when you gave it. You can withdraw consent by contacting the service; this will not affect
+     support already given.</p>
+
+  <h2>Why we use it</h2>
+  <p>To provide student support, which is part of the university's public task of educating and supporting students, and, for
+     special category information, on the basis of your explicit consent.</p>
+
+  <h2>Who can see it</h2>
+  <ul>
+    <li><strong>You</strong> can see all of your own requests, their status and the messages on them.</li>
+    <li><strong>Your assigned caseworker</strong> can see the cases assigned to them, including internal notes.</li>
+    <li><strong>Service administrators</strong> can see all cases so that they can allocate work and oversee the service.</li>
+    <li>No other students can see your information.</li>
+  </ul>
+
+  <h2>How it is protected</h2>
+  <ul>
+    <li>Request text, messages and staff notes are encrypted when stored.</li>
+    <li>Your identity details are stored in a separate database from your case details.</li>
+    <li>Passwords are never stored, only a secure one-way hash.</li>
+    <li>All access to cases is recorded in a tamper-evident audit log.</li>
+    <li>The site uses secure session cookies, protection against cross-site attacks and automatic logout after inactivity.</li>
+  </ul>
+
+  <h2>How long we keep it</h2>
+  <p>When a case is closed, an administrator archives it. Archived cases are kept for {{ retention_years }} years and then deleted.
+     Security records are kept in line with the university's records retention schedule.</p>
+
+  <h2>Your rights</h2>
+  <p>You have the right to access your information, to ask for it to be corrected, and in some cases to ask for it to be deleted
+     or for its use to be restricted. You can see your own requests at any time in your account. For other requests, contact the
+     Data Protection Officer. You can also complain to the Information Commissioner's Office (ICO).</p>
+</article>
+{% endblock %}
