@@ -5,18 +5,22 @@ Operator commands, run with "flask --app wsgi <command>".
     create-admin   create the first administrator account (interactive, for production)
     seed-demo      fill the databases with SYNTHETIC demo data (refused in production)
     verify-audit   check the HMAC chain of the audit log (exit code 1 if broken)
+    rotate-keys    re-encrypt all encrypted fields with the newest Fernet key
+    purge-expired  delete archived cases that are older than the retention period
 """
 import sys
+from datetime import timedelta
 
 import click
 from flask import current_app
 from flask.cli import with_appcontext
 from flask_login import login_user, logout_user
 
-from .db import init_databases
-from .models import ROLE_ADMIN, User, utc_now_iso
+from .db import get_db, init_databases, transaction
+from .models import ROLE_ADMIN, User, utc_now, utc_now_iso
+from .repositories import cases as cases_repo
 from .repositories import users as users_repo
-from .services import audit, passwords, workflow
+from .services import audit, crypto, passwords, workflow
 
 # Shared password for the synthetic demo accounts only. It is printed in the README so that
 # markers can log in. The seed command refuses to run in production, so it cannot reach a real system.
@@ -28,6 +32,8 @@ def register_cli(app):
     app.cli.add_command(create_admin_command)
     app.cli.add_command(seed_demo_command)
     app.cli.add_command(verify_audit_command)
+    app.cli.add_command(rotate_keys_command)
+    app.cli.add_command(purge_expired_command)
 
 
 @click.command("init-db")
@@ -69,6 +75,60 @@ def verify_audit_command():
     else:
         click.echo(f"Audit log BROKEN at entry {bad_id} (after {checked} valid entries).")
         sys.exit(1)
+
+
+@click.command("rotate-keys")
+@with_appcontext
+def rotate_keys_command():
+    """Re-encrypt every encrypted value with the FIRST key in FIELD_ENCRYPTION_KEYS.
+
+    Steps for a key change (also in the Deployment Guide):
+      1. Generate a new key and put it FIRST in FIELD_ENCRYPTION_KEYS, keeping the old key after it.
+      2. Restart the app, then run this command.
+      3. Remove the old key from FIELD_ENCRYPTION_KEYS and restart again.
+    MultiFernet.rotate() decrypts with whichever key works and encrypts again with the first key.
+    """
+    with current_app.test_request_context("/cli/rotate-keys"):
+        count = 0
+        with transaction("cases") as conn:
+            for table, row_id, column, token in list(cases_repo.all_encrypted_fields()):
+                cases_repo.replace_ciphertext(conn, table, row_id, column, crypto.rotate(token))
+                count += 1
+        users_conn = get_db("users")
+        for row in users_repo.all_mfa_secrets():
+            users_repo.replace_mfa_secret_ciphertext(row["id"], crypto.rotate(row["mfa_secret_enc"]))
+            count += 1
+        users_conn.commit()
+        audit.record("KEYS_ROTATED", details=f"{count} encrypted values re-encrypted with the current key")
+    click.echo(f"Re-encrypted {count} values with the current primary key.")
+
+
+@click.command("purge-expired")
+@click.option("--dry-run", is_flag=True, help="Only list the cases that would be deleted.")
+@with_appcontext
+def purge_expired_command(dry_run):
+    """Delete archived cases older than RETENTION_DAYS (UK GDPR storage limitation).
+
+    The audit entries about these cases are kept; they hold no case content, only references.
+    """
+    days = current_app.config["RETENTION_DAYS"]
+    cutoff = (utc_now() - timedelta(days=days)).isoformat(timespec="seconds")
+    with current_app.test_request_context("/cli/purge-expired"):
+        expired = cases_repo.list_expired_archived(cutoff)
+        if dry_run:
+            for row in expired:
+                click.echo(f"would delete {row['reference']} (archived {row['archived_at']})")
+            click.echo(f"{len(expired)} archived cases are older than {days} days.")
+            return
+        with transaction("cases") as conn:
+            for row in expired:
+                cases_repo.delete_case(conn, row["id"])
+        # secure_delete overwrote the rows; this also clears the old pages out of the WAL file.
+        get_db("cases").execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        for row in expired:
+            audit.record("RETENTION_PURGE", target_type="case", target_ref=row["reference"],
+                         details=f"archived {row['archived_at']}, retention {days} days")
+    click.echo(f"Deleted {len(expired)} archived cases older than {days} days.")
 
 
 # ---------------------------------------------------------------- synthetic demo data
