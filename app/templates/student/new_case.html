@@ -8,7 +8,7 @@
     <h1>New support request</h1>
     <p class="muted">Tell us what is happening. Only the Student Support team can read your request.</p>
     <form method="post" action="{{ url_for('student.new_case') }}" novalidate>
-      {{ form.hidden_tag() }}
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {{ render_field(form.category) }}
       <div id="consent-box" class="consent-box" data-special="{{ special_categories|join(',') }}">
         <p class="small mb-0"><strong>Wellbeing and disability information is special category data.</strong>

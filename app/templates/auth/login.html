@@ -6,7 +6,7 @@
   <h1>Log in</h1>
   <p class="muted">Use your university email address and password.</p>
   <form method="post" action="{{ url_for('auth.login', next=next_url) if next_url else url_for('auth.login') }}" novalidate>
-    {{ form.hidden_tag() }}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {{ render_field(form.email, required=True) }}
     {{ render_field(form.password, required=True) }}
     <div class="form-actions">

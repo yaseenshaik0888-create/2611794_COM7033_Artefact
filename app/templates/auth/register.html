@@ -6,7 +6,7 @@
   <h1>Create a student account</h1>
   <p class="muted">Staff accounts are created by the service administrator.</p>
   <form method="post" action="{{ url_for('auth.register') }}" novalidate>
-    {{ form.hidden_tag() }}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="form-row">
       {{ render_field(form.student_number, help="One letter and seven digits, for example S2400001.") }}
       {{ render_field(form.full_name) }}

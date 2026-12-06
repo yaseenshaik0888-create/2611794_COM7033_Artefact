@@ -15,7 +15,7 @@
       <h2 id="pw-title">Change password</h2>
       <p class="small muted">Changing your password signs out any other browser or device where you are logged in.</p>
       <form method="post" action="{{ url_for('auth.account') }}" novalidate>
-        {{ form.hidden_tag() }}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         {{ render_field(form.current_password) }}
         {{ render_field(form.new_password, help="At least 15 characters. Avoid your name, your email and the name of this service.") }}
         {{ render_field(form.confirm_password) }}

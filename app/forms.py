@@ -13,7 +13,7 @@ from flask_wtf import FlaskForm
 from wtforms import BooleanField, EmailField, PasswordField, SelectField, StringField, TextAreaField
 from wtforms.validators import AnyOf, DataRequired, Email, EqualTo, Length, Regexp, ValidationError
 
-from .models import CATEGORIES, SPECIAL_CATEGORIES
+from .models import CATEGORIES, PRIORITIES, SPECIAL_CATEGORIES, STATUSES
 from .services.passwords import password_problems
 
 # Allow-list patterns. Names may contain letters (including accented letters), spaces,
@@ -148,6 +148,26 @@ class MessageForm(FlaskForm):
         filters=[lambda value: normalise_whitespace(value)],
         validators=[DataRequired(), Length(min=2, max=2000)],
         render_kw={"maxlength": 2000, "rows": 4},
+    )
+
+
+class StatusForm(FlaskForm):
+    # Choices are filled in the view with the statuses allowed from the current one, but the
+    # AnyOf check and the workflow service still refuse anything outside the official list.
+    new_status = SelectField("New status", choices=[], validators=[DataRequired(), AnyOf(STATUSES)])
+
+
+class PriorityForm(FlaskForm):
+    priority = SelectField("Priority", choices=[(p, p) for p in PRIORITIES],
+                           validators=[DataRequired(), AnyOf(PRIORITIES)])
+
+
+class NoteForm(FlaskForm):
+    note = TextAreaField(
+        "Internal note",
+        filters=[lambda value: normalise_whitespace(value)],
+        validators=[DataRequired(), Length(min=2, max=4000)],
+        render_kw={"maxlength": 4000, "rows": 4},
     )
 
 

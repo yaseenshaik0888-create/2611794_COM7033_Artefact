@@ -14,6 +14,7 @@ import re
 from ..db import transaction
 from ..models import (
     CATEGORIES,
+    PRIORITIES,
     ROLE_ADMIN,
     ROLE_LABELS,
     ROLE_STAFF,
@@ -237,3 +238,64 @@ def add_message(user, case_row, text):
         audit.record("CASE_STATUS_CHANGED", target_type="case", target_ref=case_row["reference"],
                      details=f"{STATUS_AWAITING} -> {STATUS_IN_PROGRESS} (student reply)")
     return auto_status
+
+
+# ---------------------------------------------------------------- staff actions
+
+def _require_assigned_staff(user, case_row):
+    """Only the staff member assigned to the case may change it (least privilege)."""
+    if user.role != ROLE_STAFF or case_row["assigned_staff_id"] != user.id:
+        raise WorkflowError("Only the assigned caseworker can change this case.")
+    if case_row["is_archived"]:
+        raise WorkflowError("Archived cases are read-only.")
+
+
+def change_status(user, case_row, new_status):
+    """Move a case to a new status, following ALLOWED_TRANSITIONS."""
+    _require_assigned_staff(user, case_row)
+    old_status = case_row["status"]
+    if new_status not in STATUSES:
+        raise WorkflowError("Unknown status.")
+    if not can_transition(old_status, new_status):
+        raise WorkflowError(f"A case cannot move from {old_status} to {new_status}.")
+    now = utc_now_iso()
+    with transaction("cases") as conn:
+        cases_repo.set_status(conn, case_row["id"], new_status, now)
+        cases_repo.add_event(conn, case_row["id"], user.id, "STATUS_CHANGED",
+                             old_value=old_status, new_value=new_status, now=now)
+    audit.record("CASE_STATUS_CHANGED", target_type="case", target_ref=case_row["reference"],
+                 details=f"{old_status} -> {new_status}")
+
+
+def change_priority(user, case_row, new_priority):
+    _require_assigned_staff(user, case_row)
+    if new_priority not in PRIORITIES:
+        raise WorkflowError("Unknown priority.")
+    old_priority = case_row["priority"]
+    if new_priority == old_priority:
+        return False
+    now = utc_now_iso()
+    with transaction("cases") as conn:
+        cases_repo.set_priority(conn, case_row["id"], new_priority, now)
+        # Priority is a triage detail for staff, so this event is hidden from the student.
+        cases_repo.add_event(conn, case_row["id"], user.id, "PRIORITY_CHANGED",
+                             old_value=old_priority, new_value=new_priority, visible_to_student=False, now=now)
+    audit.record("CASE_PRIORITY_CHANGED", target_type="case", target_ref=case_row["reference"],
+                 details=f"{old_priority} -> {new_priority}")
+    return True
+
+
+def add_note(user, case_row, text):
+    """Add an Internal Staff Note (encrypted, never shown to the student)."""
+    _require_assigned_staff(user, case_row)
+    now = utc_now_iso()
+    with transaction("cases") as conn:
+        cases_repo.add_note(conn, case_row["id"], user.id, crypto.encrypt(text), now)
+        cases_repo.touch(conn, case_row["id"], now)
+    audit.record("CASE_NOTE_ADDED", target_type="case", target_ref=case_row["reference"])
+
+
+def staff_message(user, case_row, text):
+    """Message from the assigned caseworker to the student."""
+    _require_assigned_staff(user, case_row)
+    return add_message(user, case_row, text)
