@@ -67,7 +67,7 @@
       <a href="{{ url_for('admin.audit_log') }}">View all</a>
     </div>
     {% if recent %}
-      <ul class="check-list small">
+      <ul class="event-list small">
         {% for e in recent %}
           <li><span class="mono">{{ e.action }}</span> <span class="badge {{ 'badge-success' if e.outcome == 'SUCCESS' else ('badge-denied' if e.outcome == 'DENIED' else 'badge-danger') }}">{{ e.outcome }}</span>
               <span class="muted">{{ e.occurred_at|datetime }}</span></li>
