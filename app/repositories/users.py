@@ -3,6 +3,9 @@ All SQL for the users table (users.db).
 
 Every function uses ? placeholders, so user input is always treated as data and never as SQL.
 """
+# Bandit B608 note: the queries marked "nosec B608" in this file join only fixed SQL text written
+# here (column lists, WHERE pieces, ? placeholders). Every value is passed as a ? parameter, and
+# the SQL injection tests in tests/ confirm this. See docs/05_Test_Report.md, section 6.
 from datetime import datetime, timedelta, timezone
 
 from ..db import get_db
@@ -23,12 +26,12 @@ def _db():
 # ---------------------------------------------------------------- lookups
 
 def get_by_id(user_id):
-    return _db().execute(f"SELECT {_USER_COLUMNS} FROM users WHERE id = ?", (user_id,)).fetchone()  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
+    return _db().execute(f"SELECT {_USER_COLUMNS} FROM users WHERE id = ?", (user_id,)).fetchone()  # nosec B608
 
 
 def get_by_email(email):
     # The column uses COLLATE NOCASE, so the lookup is not case sensitive.
-    return _db().execute(f"SELECT {_USER_COLUMNS} FROM users WHERE email = ?", (email.strip(),)).fetchone()  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
+    return _db().execute(f"SELECT {_USER_COLUMNS} FROM users WHERE email = ?", (email.strip(),)).fetchone()  # nosec B608
 
 
 def email_exists(email):
@@ -45,7 +48,7 @@ def get_users_by_ids(user_ids):
     ids = sorted({uid for uid in user_ids if uid is not None})
     if not ids:
         return {}
-    sql = f"SELECT id, full_name, email, role, student_number, course FROM users WHERE id IN ({placeholders(len(ids))})"  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
+    sql = f"SELECT id, full_name, email, role, student_number, course FROM users WHERE id IN ({placeholders(len(ids))})"  # nosec B608
     return {row["id"]: row for row in _db().execute(sql, ids).fetchall()}
 
 
@@ -68,9 +71,9 @@ def list_users(role=None, search=None, page=1, per_page=20):
         params.extend([pattern, pattern, pattern])
     where_sql = (" WHERE " + " AND ".join(where)) if where else ""
     page = clamp_page(page)
-    total = _db().execute(f"SELECT COUNT(*) FROM users{where_sql}", params).fetchone()[0]  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
+    total = _db().execute(f"SELECT COUNT(*) FROM users{where_sql}", params).fetchone()[0]  # nosec B608
     rows = _db().execute(
-        f"SELECT {_USER_COLUMNS} FROM users{where_sql} ORDER BY role, full_name, id LIMIT ? OFFSET ?",  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
+        f"SELECT {_USER_COLUMNS} FROM users{where_sql} ORDER BY role, full_name, id LIMIT ? OFFSET ?",  # nosec B608
         [*params, per_page, (page - 1) * per_page],
     ).fetchall()
     return Page(items=rows, page=page, per_page=per_page, total=total)

@@ -9,6 +9,9 @@ so a student can never receive another student's row, even if a check in the vie
 The repository never encrypts or decrypts. It stores and returns the *_enc ciphertext columns,
 and the service layer decides when decryption is allowed.
 """
+# Bandit B608 note: the queries marked "nosec B608" in this file join only fixed SQL text written
+# here (column lists, WHERE pieces, ? placeholders). Every value is passed as a ? parameter, and
+# the SQL injection tests in tests/ confirm this. See docs/05_Test_Report.md, section 6.
 import secrets
 import sqlite3
 
@@ -68,13 +71,13 @@ def create_case(student_user_id, category, summary_enc, description_enc, consent
 
 def get_by_reference(reference):
     """Admin scope: any case."""
-    return _db().execute(f"SELECT {_CASE_COLUMNS} FROM support_cases WHERE reference = ?", (reference,)).fetchone()  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
+    return _db().execute(f"SELECT {_CASE_COLUMNS} FROM support_cases WHERE reference = ?", (reference,)).fetchone()  # nosec B608
 
 
 def get_for_student(reference, student_user_id):
     """Student scope: only the student's own case, otherwise None."""
     return _db().execute(
-        f"SELECT {_CASE_COLUMNS} FROM support_cases WHERE reference = ? AND student_user_id = ?",  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
+        f"SELECT {_CASE_COLUMNS} FROM support_cases WHERE reference = ? AND student_user_id = ?",  # nosec B608
         (reference, student_user_id),
     ).fetchone()
 
@@ -82,7 +85,7 @@ def get_for_student(reference, student_user_id):
 def get_for_staff(reference, staff_user_id):
     """Staff scope: only cases assigned to this staff member and not archived, otherwise None."""
     return _db().execute(
-        f"SELECT {_CASE_COLUMNS} FROM support_cases "  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
+        f"SELECT {_CASE_COLUMNS} FROM support_cases "  # nosec B608
         "WHERE reference = ? AND assigned_staff_id = ? AND is_archived = 0",
         (reference, staff_user_id),
     ).fetchone()
@@ -101,9 +104,9 @@ def _paged(where, params, page, per_page, ordering="newest"):
     order = _ORDERINGS[ordering]
     where_sql = (" WHERE " + " AND ".join(where)) if where else ""
     page = clamp_page(page)
-    total = _db().execute(f"SELECT COUNT(*) FROM support_cases{where_sql}", params).fetchone()[0]  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
+    total = _db().execute(f"SELECT COUNT(*) FROM support_cases{where_sql}", params).fetchone()[0]  # nosec B608
     rows = _db().execute(
-        f"SELECT {_CASE_COLUMNS} FROM support_cases{where_sql} ORDER BY {order} LIMIT ? OFFSET ?",  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
+        f"SELECT {_CASE_COLUMNS} FROM support_cases{where_sql} ORDER BY {order} LIMIT ? OFFSET ?",  # nosec B608
         [*params, per_page, (page - 1) * per_page],
     ).fetchall()
     return Page(items=rows, page=page, per_page=per_page, total=total)
@@ -155,7 +158,7 @@ def count_by_status(student_user_id=None, staff_user_id=None):
         where.append("assigned_staff_id = ?")
         params.append(staff_user_id)
     rows = _db().execute(
-        "SELECT status, COUNT(*) AS n FROM support_cases WHERE " + " AND ".join(where) + " GROUP BY status",  # nosec B608 - only fixed SQL fragments from this module are joined; all values are ? parameters
+        "SELECT status, COUNT(*) AS n FROM support_cases WHERE " + " AND ".join(where) + " GROUP BY status",  # nosec B608
         params,
     ).fetchall()
     return {row["status"]: row["n"] for row in rows}
