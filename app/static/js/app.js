@@ -1,3 +1,6 @@
+// Yaseen Shaik
+// STUDENT ID-2611794
+
 /*
   Small progressive enhancements only. The site works fully without JavaScript, and every
   rule shown here is enforced again on the server. This file is loaded from our own origin,

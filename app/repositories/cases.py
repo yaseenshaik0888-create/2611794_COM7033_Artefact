@@ -1,3 +1,6 @@
+# Yaseen Shaik
+# STUDENT ID-2611794
+
 """
 All SQL for support cases, case history events and internal notes (cases.db).
 

@@ -1,3 +1,6 @@
+-- Yaseen Shaik
+-- STUDENT ID-2611794
+
 -- users.db : identities, roles and credentials.
 -- Kept in its own database so that code working with cases never touches password hashes,
 -- and so that this file can have its own backup and access policy.

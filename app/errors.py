@@ -1,3 +1,6 @@
+# Yaseen Shaik
+# STUDENT ID-2611794
+
 """
 Safe error handling (threat T-14, requirement SR-15).
 

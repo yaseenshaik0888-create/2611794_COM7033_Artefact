@@ -1,3 +1,6 @@
+# Yaseen Shaik
+# STUDENT ID-2611794
+
 """
 Public pages (home, privacy notice) and the dashboard redirect.
 These are the only pages, together with login and registration, that work without logging in.

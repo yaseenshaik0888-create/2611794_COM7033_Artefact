@@ -1,3 +1,6 @@
+# Yaseen Shaik
+# STUDENT ID-2611794
+
 """STRIDE - Elevation of privilege (threats T-19, T-20, T-21, T-22)."""
 import pytest
 

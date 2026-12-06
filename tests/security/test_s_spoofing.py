@@ -1,3 +1,6 @@
+# Yaseen Shaik
+# STUDENT ID-2611794
+
 """STRIDE - Spoofing: pretending to be another user (threats T-01, T-02, T-04, T-15, T-22)."""
 import re
 import time
