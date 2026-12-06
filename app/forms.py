@@ -111,6 +111,24 @@ class ChangePasswordForm(_PasswordPolicyMixin, FlaskForm):
             raise ValidationError("The new password must be different from the current one.")
 
 
+class MfaCodeForm(FlaskForm):
+    code = StringField(
+        "6-digit code from your authenticator app", filters=[_strip],
+        validators=[DataRequired(), Regexp(r"^\d{6}$", message="Enter the 6 digits shown in your app.")],
+        render_kw={"autocomplete": "one-time-code", "inputmode": "numeric", "maxlength": 6},
+    )
+
+
+class MfaDisableForm(FlaskForm):
+    password = PasswordField("Current password", validators=[DataRequired(), Length(max=128)],
+                             render_kw={"autocomplete": "current-password"})
+    code = StringField(
+        "Current 6-digit code", filters=[_strip],
+        validators=[DataRequired(), Regexp(r"^\d{6}$", message="Enter the 6 digits shown in your app.")],
+        render_kw={"autocomplete": "one-time-code", "inputmode": "numeric", "maxlength": 6},
+    )
+
+
 class NewCaseForm(FlaskForm):
     category = SelectField(
         "Support category",

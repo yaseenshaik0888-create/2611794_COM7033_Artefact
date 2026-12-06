@@ -22,7 +22,25 @@
         <div class="form-actions"><button type="submit" class="btn btn-primary">Change password</button></div>
       </form>
     </section>
-    {% block account_extra %}{% endblock %}
+    <section class="card" aria-labelledby="mfa-title">
+      <h2 id="mfa-title">Two-step verification</h2>
+      {% if account.mfa_enabled %}
+        <p><span class="badge badge-success">On</span> A code from your authenticator app is needed each time you log in.</p>
+        <details>
+          <summary>Turn off two-step verification</summary>
+          <form method="post" action="{{ url_for('auth.mfa_disable') }}" novalidate class="mt-1">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {{ render_field(mfa_form.password) }}
+            {{ render_field(mfa_form.code) }}
+            <button type="submit" class="btn btn-danger">Turn off</button>
+          </form>
+        </details>
+      {% else %}
+        <p><span class="badge badge-neutral">Off</span> Add a second step to your login, so that a stolen password is not enough to get into your account.
+           {% if current_user.role in ['staff', 'admin'] %}<strong>Strongly recommended for staff and administrators.</strong>{% endif %}</p>
+        <a class="btn btn-secondary" href="{{ url_for('auth.mfa_setup') }}">Set up two-step verification</a>
+      {% endif %}
+    </section>
   </div>
 
   <aside class="card" aria-labelledby="details-title">

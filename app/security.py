@@ -29,6 +29,9 @@ NAV_ITEMS = {
 }
 PUBLIC_NAV = [("main.index", "Home", "main.index"), ("main.privacy", "Privacy notice", "main.privacy")]
 
+# Pages an administrator can still open before two-step verification is set up (when required).
+_MFA_SETUP_ALLOWED = {"auth.mfa_setup", "auth.logout", "auth.account", "main.privacy"}
+
 
 @login_manager.user_loader
 def load_user(session_user_id):
@@ -130,6 +133,13 @@ def init_app(app):
             flash("Your session has expired for your security. Please log in again.", "info")
             return redirect(url_for("auth.login"))
         session["last_active"] = now
+
+        # Policy option: administrators must use two-step verification (on by default in production).
+        # Until they set it up, they can only reach the set-up page, their account page and logout.
+        if (current_app.config["REQUIRE_ADMIN_MFA"] and current_user.is_admin and not current_user.mfa_enabled
+                and request.endpoint not in _MFA_SETUP_ALLOWED):
+            flash("Administrator accounts must use two-step verification. Please set it up to continue.", "warning")
+            return redirect(url_for("auth.mfa_setup"))
         return None
 
     @app.after_request
