@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pagination %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Users and roles</h1>
+    <p>Students register themselves. Support staff and administrator accounts are created here.</p>
+  </div>
+  <div class="page-actions"><a class="btn btn-primary" href="{{ url_for('admin.user_new') }}">Create staff or admin account</a></div>
+</div>
+
+<div class="card">
+  <form class="filters" method="get" action="{{ url_for('admin.users') }}">
+    <div class="form-group">
+      <label for="u-role">Role</label>
+      <select id="u-role" name="role">
+        <option value="">All roles</option>
+        {% for r in roles %}<option value="{{ r }}"{% if r == role %} selected{% endif %}>{{ role_labels[r] }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="u-q">Search</label>
+      <input id="u-q" type="search" name="q" value="{{ search or '' }}" maxlength="100" placeholder="Name, email or Student ID">
+    </div>
+    <button type="submit" class="btn btn-secondary">Search</button>
+    <a href="{{ url_for('admin.users') }}">Reset</a>
+  </form>
+</div>
+
+{% if page.items %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Student ID</th>
+                 <th scope="col">Status</th><th scope="col">Two-step</th><th scope="col">Last login</th></tr></thead>
+      <tbody>
+        {% for u in page.items %}
+          <tr>
+            <td><a href="{{ url_for('admin.user_detail', user_id=u.id) }}">{{ u.full_name }}</a></td>
+            <td>{{ u.email }}</td>
+            <td>{{ role_labels[u.role] }}</td>
+            <td class="mono">{{ u.student_number or '-' }}</td>
+            <td>
+              {% if not u.is_active %}<span class="badge badge-archived">Deactivated</span>
+              {% elif is_locked(u) %}<span class="badge badge-danger">Locked</span>
+              {% else %}<span class="badge badge-success">Active</span>{% endif %}
+            </td>
+            <td>{{ 'On' if u.mfa_enabled else 'Off' }}</td>
+            <td class="nowrap">{{ u.last_login_at|datetime }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pagination(page, 'admin.users', **link_args) }}
+{% else %}
+  <div class="card empty-state"><p>No accounts match.</p></div>
+{% endif %}
+{% endblock %}

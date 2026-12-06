@@ -1,0 +1,75 @@
+{#
+  Reusable template pieces.
+  Every value printed here goes through Jinja2 autoescaping. We never use the "safe" filter on
+  anything that came from a user, so text such as <script> is shown as text, not run (threat T-13).
+#}
+
+{% macro render_field(field, help=None, optional=False) %}
+  {% set described = [] %}
+  {% if help %}{% set _ = described.append(field.id ~ '-help') %}{% endif %}
+  {% if field.errors %}{% set _ = described.append(field.id ~ '-error') %}{% endif %}
+  <div class="form-group">
+    {{ field.label() }}{% if optional %} <span class="label-optional">(optional)</span>{% endif %}
+    {% if field.errors %}
+      {{ field(aria_invalid='true', aria_describedby=described|join(' '), **kwargs) }}
+    {% elif described %}
+      {{ field(aria_describedby=described|join(' '), **kwargs) }}
+    {% else %}
+      {{ field(**kwargs) }}
+    {% endif %}
+    {% if help %}<div class="help" id="{{ field.id }}-help">{{ help }}</div>{% endif %}
+    {% if field.errors %}
+      <div class="field-error" id="{{ field.id }}-error">
+        {% for error in field.errors %}<div>{{ error }}</div>{% endfor %}
+      </div>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+{% macro render_checkbox(field, help=None, id=None) %}
+  {# id lets a page with several similar forms keep every element id unique. #}
+  {% set fid = id or field.id %}
+  <div class="form-group">
+    <div class="checkbox">
+      {% if field.errors %}{{ field(id=fid, aria_invalid='true', aria_describedby=fid ~ '-error') }}{% else %}{{ field(id=fid) }}{% endif %}
+      {{ field.label(for_=fid) }}
+    </div>
+    {% if help %}<div class="help">{{ help }}</div>{% endif %}
+    {% if field.errors %}
+      <div class="field-error" id="{{ fid }}-error">{% for error in field.errors %}<div>{{ error }}</div>{% endfor %}</div>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+{% macro status_badge(status, archived=False) -%}
+  <span class="badge badge-{{ status|lower|replace(' ', '-') }}">{{ status }}</span>
+  {%- if archived %} <span class="badge badge-archived">Archived</span>{% endif %}
+{%- endmacro %}
+
+{% macro priority_badge(priority) -%}
+  <span class="badge badge-{{ priority|lower }}">{{ priority }}</span>
+{%- endmacro %}
+
+{% macro category_badge(category) -%}
+  {% if category in ['Wellbeing', 'Disability'] %}
+    <span class="badge badge-special" title="Special category data">{{ category }}</span>
+  {% else %}
+    <span class="badge badge-neutral">{{ category }}</span>
+  {% endif %}
+{%- endmacro %}
+
+{% macro pagination(page, endpoint) -%}
+  {% if page.pages > 1 %}
+    <nav class="pagination" aria-label="Pagination">
+      <span class="pages">Page {{ page.page }} of {{ page.pages }} ({{ page.total }} in total)</span>
+      <span>
+        {% if page.has_prev %}
+          <a class="btn btn-secondary btn-small" href="{{ url_for(endpoint, page=page.page - 1, **kwargs) }}">Previous</a>
+        {% endif %}
+        {% if page.has_next %}
+          <a class="btn btn-secondary btn-small" href="{{ url_for(endpoint, page=page.page + 1, **kwargs) }}">Next</a>
+        {% endif %}
+      </span>
+    </nav>
+  {% endif %}
+{%- endmacro %}

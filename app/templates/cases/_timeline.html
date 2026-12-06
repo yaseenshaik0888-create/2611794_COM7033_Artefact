@@ -1,0 +1,32 @@
+{#
+  Case history timeline, shared by student, staff and admin pages.
+  For students, build_case_view() only passes student-visible events, so nothing internal
+  reaches this template in the first place. Messages are escaped text (no "safe" filter).
+#}
+{% if case.history %}
+<ol class="timeline">
+  {% for event in case.history %}
+    <li>
+      <div class="event-meta">{{ event.created_at|datetime }} &middot; {{ event.actor.name }}{% if event.actor.role_label %} ({{ event.actor.role_label }}){% endif %}
+        {% if not event.visible_to_student %} &middot; <span class="internal-label">Staff only</span>{% endif %}
+      </div>
+      <div class="event-text">
+        {% if event.type == 'CREATED' %}Request submitted.
+        {% elif event.type == 'STATUS_CHANGED' %}Status changed from <strong>{{ event.old_value }}</strong> to <strong>{{ event.new_value }}</strong>.
+        {% elif event.type == 'ASSIGNED' %}
+          {% if event.old_value %}Case reassigned from {{ event.old_value }} to <strong>{{ event.new_value }}</strong>.
+          {% else %}Case assigned to <strong>{{ event.new_value }}</strong>.{% endif %}
+        {% elif event.type == 'PRIORITY_CHANGED' %}Priority changed from {{ event.old_value }} to <strong>{{ event.new_value }}</strong>.
+        {% elif event.type == 'ARCHIVED' %}Case archived.
+        {% elif event.type == 'MESSAGE' %}Message:
+        {% endif %}
+      </div>
+      {% if event.message %}
+        <div class="message{% if event.actor.role == 'student' %} from-student{% endif %}">{{ event.message }}</div>
+      {% endif %}
+    </li>
+  {% endfor %}
+</ol>
+{% else %}
+<p class="muted">No history yet.</p>
+{% endif %}

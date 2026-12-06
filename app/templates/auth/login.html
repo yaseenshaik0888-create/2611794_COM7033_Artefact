@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_macros.html" import render_field %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Log in</h1>
+  <p class="muted">Use your university email address and password.</p>
+  <form method="post" action="{{ url_for('auth.login', next=next_url) if next_url else url_for('auth.login') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {{ render_field(form.email, required=True) }}
+    {{ render_field(form.password, required=True) }}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Log in</button>
+      <a href="{{ url_for('auth.register') }}">New student? Create an account</a>
+    </div>
+  </form>
+  <p class="small muted mt-1">For your security, an account is locked for 15 minutes after 5 failed attempts.
+     Forgotten your password? Please contact the Student Support Service desk.</p>
+</div>
+{% endblock %}

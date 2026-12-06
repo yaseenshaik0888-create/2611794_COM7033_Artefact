@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "_macros.html" import render_field, render_checkbox %}
+{% block title %}{{ account.full_name }}{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('admin.users') }}">Users</a> / {{ account.full_name }}</nav>
+<div class="page-header">
+  <div>
+    <h1>{{ account.full_name }}</h1>
+    <p>{{ role_labels[account.role] }} &middot;
+      {% if not account.is_active %}<span class="badge badge-archived">Deactivated</span>
+      {% elif locked %}<span class="badge badge-danger">Locked</span>
+      {% else %}<span class="badge badge-success">Active</span>{% endif %}
+    </p>
+  </div>
+</div>
+
+{% set is_self = account.id == current_user.id %}
+{% if is_self %}
+  <div class="notice">This is your own account. For safety, another administrator must change your role or status.</div>
+{% endif %}
+
+<div class="layout-main-side">
+  <div>
+    <section class="card" aria-labelledby="activity-title">
+      <h2 id="activity-title">Recent activity by this user</h2>
+      {% if activity %}
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Time</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Outcome</th></tr></thead>
+            <tbody>
+              {% for e in activity %}
+                <tr><td class="nowrap">{{ e.occurred_at|datetime }}</td><td class="mono">{{ e.action }}</td>
+                    <td class="mono">{{ e.target_ref or '-' }}</td><td>{{ e.outcome }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="small mt-1"><a href="{{ url_for('admin.audit_log', user=account.id) }}">See full audit history for this user</a></p>
+      {% else %}
+        <p class="muted">No recorded activity.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside>
+    <section class="card" aria-labelledby="details-title">
+      <h2 id="details-title">Account details</h2>
+      <dl class="detail-list">
+        <dt>Email</dt><dd>{{ account.email }}</dd>
+        {% if account.student_number %}<dt>Student ID</dt><dd class="mono">{{ account.student_number }}</dd><dt>Course</dt><dd>{{ account.course }}</dd>{% endif %}
+        <dt>Created</dt><dd>{{ account.created_at|datetime }}</dd>
+        <dt>Last login</dt><dd>{{ account.last_login_at|datetime }}</dd>
+        <dt>Two-step</dt><dd>{{ 'Enabled' if account.mfa_enabled else 'Not enabled' }}</dd>
+        {% if account.role == 'staff' %}<dt>Open cases</dt><dd>{{ open_cases }}</dd>{% endif %}
+      </dl>
+    </section>
+
+    {% if not is_self and account.role in ['staff', 'admin'] %}
+      <section class="card" aria-labelledby="role-title">
+        <h2 id="role-title">Change role</h2>
+        <form method="post" action="{{ url_for('admin.user_role', user_id=account.id) }}" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {{ render_field(role_form.role) }}
+          {{ render_checkbox(role_form.confirm, id='confirm-role') }}
+          <button type="submit" class="btn btn-primary btn-block">Change role</button>
+        </form>
+      </section>
+    {% endif %}
+
+    {% if not is_self %}
+      <section class="card" aria-labelledby="status-title">
+        <h2 id="status-title">Account access</h2>
+        <form method="post" action="{{ url_for('admin.user_status', user_id=account.id) }}" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="active" value="{{ '0' if account.is_active else '1' }}">
+          {{ render_checkbox(confirm_form.confirm, id='confirm-status') }}
+          <button type="submit" class="btn {{ 'btn-danger' if account.is_active else 'btn-primary' }} btn-block">
+            {{ 'Deactivate account' if account.is_active else 'Reactivate account' }}</button>
+        </form>
+        {% if locked or account.failed_login_count %}
+          <hr>
+          <form method="post" action="{{ url_for('admin.user_unlock', user_id=account.id) }}" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <p class="small">{{ account.failed_login_count }} recent failed attempts{% if locked %}; locked until {{ account.locked_until|datetime }}{% endif %}.</p>
+            {{ render_checkbox(confirm_form.confirm, id='confirm-unlock') }}
+            <button type="submit" class="btn btn-secondary btn-block">Unlock account</button>
+          </form>
+        {% endif %}
+      </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

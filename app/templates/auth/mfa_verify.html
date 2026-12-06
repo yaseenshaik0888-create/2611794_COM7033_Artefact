@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import render_field %}
+{% block title %}Two-step verification{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Two-step verification</h1>
+  <p class="muted">Your password was correct. Enter the 6-digit code from your authenticator app to finish logging in.</p>
+  <form method="post" action="{{ url_for('auth.mfa_verify') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {{ render_field(form.code, autofocus=True) }}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Verify and log in</button>
+      <a href="{{ url_for('auth.login') }}">Start again</a>
+    </div>
+  </form>
+  <p class="small muted mt-1">Lost your phone? Contact the Student Support Service desk to reset two-step verification.</p>
+</div>
+{% endblock %}

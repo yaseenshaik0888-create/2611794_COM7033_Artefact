@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Student Support{% endblock %} | SSCMS</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {# Our own script file only. The CSP blocks inline script, so no template uses inline event handlers. #}
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{{ url_for('main.index') }}">
+        <span class="brand-mark" aria-hidden="true">SS</span>
+        <span class="brand-text"><strong>Student Support</strong><small>Case Management System</small></span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav id="site-nav" class="site-nav" aria-label="Main navigation">
+        <ul>
+          {# nav_items comes from security.py, filtered by the role of the current user. #}
+          {% for endpoint, label, active_prefix in nav_items %}
+            {% set active = request.endpoint and request.endpoint.startswith(active_prefix) %}
+            <li><a href="{{ url_for(endpoint) }}"{% if active %} aria-current="page"{% endif %}>{{ label }}</a></li>
+          {% endfor %}
+        </ul>
+        <div class="user-menu">
+          {% if current_user.is_authenticated %}
+            <span class="user-chip">{{ current_user.full_name }}<span class="role-tag">{{ current_user.role_label }}</span></span>
+            <a href="{{ url_for('auth.account') }}">Account</a>
+            {# Logout is a POST with a CSRF token, so another site cannot log the user out. #}
+            <form class="inline-form" method="post" action="{{ url_for('auth.logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-ghost btn-small">Log out</button>
+            </form>
+          {% else %}
+            <a href="{{ url_for('auth.login') }}">Log in</a>
+            <a class="btn btn-ghost btn-small" href="{{ url_for('auth.register') }}">Register</a>
+          {% endif %}
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container" tabindex="-1">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashes" role="status" aria-live="polite">
+          {% for category, message in messages %}
+            {% set kind = category if category in ['success', 'info', 'warning', 'danger'] else 'info' %}
+            <div class="flash flash-{{ kind }}">
+              <strong>{{ {'success': 'Done:', 'info': 'Note:', 'warning': 'Warning:', 'danger': 'Error:'}[kind] }}</strong>
+              <span>{{ message }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Student Support Service, Case Management System. Demonstration system with synthetic data only.</span>
+      <span><a href="{{ url_for('main.privacy') }}">Privacy notice</a></span>
+    </div>
+  </footer>
+</body>
+</html>

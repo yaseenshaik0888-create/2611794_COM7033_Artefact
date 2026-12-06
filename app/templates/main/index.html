@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block content %}
+<section class="hero" aria-labelledby="hero-title">
+  <h1 id="hero-title">Get support from the Student Support Service, privately and securely</h1>
+  <p>Ask for help with wellbeing, academic, financial, disability or accommodation matters. Follow the
+     progress of your request online, and know that only the people working on your case can see it.</p>
+  <div class="form-actions">
+    {% if current_user.is_authenticated %}
+      <a class="btn btn-primary" href="{{ url_for('main.dashboard') }}">Go to my dashboard</a>
+    {% else %}
+      <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Create a student account</a>
+      <a class="btn btn-secondary" href="{{ url_for('auth.login') }}">Log in</a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="grid grid-3" aria-label="How it works">
+  <div class="card feature">
+    <h3><span class="feature-num" aria-hidden="true">1</span> Submit a request</h3>
+    <p>Choose a category and tell us what is happening, in your own words. You get a case reference straight away.</p>
+  </div>
+  <div class="card feature">
+    <h3><span class="feature-num" aria-hidden="true">2</span> A caseworker is assigned</h3>
+    <p>A member of the support team takes responsibility for your case and contacts you through the case page.</p>
+  </div>
+  <div class="card feature">
+    <h3><span class="feature-num" aria-hidden="true">3</span> Follow the progress</h3>
+    <p>See the status of your case (New, In Progress, Awaiting Student or Closed) and reply when we ask for information.</p>
+  </div>
+</section>
+
+<section class="grid grid-2">
+  <div class="card">
+    <h2>How your information is protected</h2>
+    <ul class="check-list">
+      <li>Your request is encrypted when it is stored.</li>
+      <li>Only your assigned caseworker and service administrators can open your case.</li>
+      <li>Other students can never see your requests.</li>
+      <li>Every time a case is opened or changed, it is recorded in an audit log.</li>
+      <li>Your session ends automatically after 15 minutes without activity.</li>
+    </ul>
+    <p class="small muted mt-1">Read the <a href="{{ url_for('main.privacy') }}">privacy notice</a> for full details.</p>
+  </div>
+  <div class="card">
+    <h2>What we can help with</h2>
+    <ul class="check-list">
+      {% for category in categories %}<li>{{ category }}</li>{% endfor %}
+    </ul>
+    <div class="notice warning small mt-1">
+      If you are in immediate danger or need urgent help, please contact emergency services on 999
+      or a crisis line such as Samaritans on 116 123. This online service is not monitored around the clock.
+    </div>
+  </div>
+</section>
+{% endblock %}

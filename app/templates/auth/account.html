@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import render_field %}
+{% block title %}My account{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>My account</h1>
+    <p>Your details and security settings.</p>
+  </div>
+</div>
+
+<div class="layout-main-side">
+  <div>
+    <section class="card" aria-labelledby="pw-title">
+      <h2 id="pw-title">Change password</h2>
+      <p class="small muted">Changing your password signs out any other browser or device where you are logged in.</p>
+      <form method="post" action="{{ url_for('auth.account') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {{ render_field(form.current_password) }}
+        {{ render_field(form.new_password, help="At least 15 characters. Avoid your name, your email and the name of this service.") }}
+        {{ render_field(form.confirm_password) }}
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Change password</button></div>
+      </form>
+    </section>
+    <section class="card" aria-labelledby="mfa-title">
+      <h2 id="mfa-title">Two-step verification</h2>
+      {% if account.mfa_enabled %}
+        <p><span class="badge badge-success">On</span> A code from your authenticator app is needed each time you log in.</p>
+        <details>
+          <summary>Turn off two-step verification</summary>
+          <form method="post" action="{{ url_for('auth.mfa_disable') }}" novalidate class="mt-1">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {{ render_field(mfa_form.password) }}
+            {{ render_field(mfa_form.code) }}
+            <button type="submit" class="btn btn-danger">Turn off</button>
+          </form>
+        </details>
+      {% else %}
+        <p><span class="badge badge-neutral">Off</span> Add a second step to your login, so that a stolen password is not enough to get into your account.
+           {% if current_user.role in ['staff', 'admin'] %}<strong>Strongly recommended for staff and administrators.</strong>{% endif %}</p>
+        <a class="btn btn-secondary" href="{{ url_for('auth.mfa_setup') }}">Set up two-step verification</a>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="card" aria-labelledby="details-title">
+    <h2 id="details-title">Your details</h2>
+    <dl class="detail-list">
+      <dt>Name</dt><dd>{{ account.full_name }}</dd>
+      <dt>Email</dt><dd>{{ account.email }}</dd>
+      <dt>Role</dt><dd>{{ current_user.role_label }}</dd>
+      {% if account.student_number %}
+        <dt>Student ID</dt><dd>{{ account.student_number }}</dd>
+        <dt>Course</dt><dd>{{ account.course }}</dd>
+      {% endif %}
+      <dt>Last login</dt><dd>{{ account.last_login_at|datetime }}</dd>
+      <dt>Password changed</dt><dd>{{ account.password_changed_at|datetime }}</dd>
+      {% if account.privacy_accepted_at %}<dt>Privacy notice accepted</dt><dd>{{ account.privacy_accepted_at|datetime }}</dd>{% endif %}
+    </dl>
+  </aside>
+</div>
+{% endblock %}

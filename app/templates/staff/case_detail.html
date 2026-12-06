@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "_macros.html" import render_field, status_badge, category_badge, priority_badge %}
+{% block title %}Case {{ case.reference }}{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('staff.dashboard') }}">My assigned cases</a> / {{ case.reference }}</nav>
+<div class="page-header">
+  <div>
+    <h1>{{ case.summary }}</h1>
+    <p><span class="mono">{{ case.reference }}</span> &middot; {{ category_badge(case.category) }} &middot; {{ status_badge(case.status) }} &middot; {{ priority_badge(case.priority) }}</p>
+  </div>
+</div>
+
+<div class="layout-main-side">
+  <div>
+    <section class="card" aria-labelledby="desc-title">
+      <h2 id="desc-title">Support request</h2>
+      <p class="case-text">{{ case.description }}</p>
+    </section>
+
+    <section class="card" aria-labelledby="msg-title">
+      <h2 id="msg-title">Message the student</h2>
+      {% if case.open_for_messages %}
+        <form method="post" action="{{ url_for('staff.send_message', reference=case.reference) }}" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {{ render_field(message_form.message, help="The student will see this message on their case page.") }}
+          <div class="form-actions"><button type="submit" class="btn btn-primary">Send to student</button></div>
+        </form>
+      {% else %}
+        <p class="muted">The case is closed. Re-open it to send a message.</p>
+      {% endif %}
+    </section>
+
+    <section class="card internal" aria-labelledby="notes-title">
+      <div class="card-header">
+        <h2 id="notes-title">Internal staff notes</h2>
+        <span class="internal-label">Not visible to the student</span>
+      </div>
+      {% for note in case.notes %}
+        <div class="note">
+          <div class="event-meta">{{ note.created_at|datetime }} &middot; {{ note.author.name }}</div>
+          <div class="note-body">{{ note.body }}</div>
+        </div>
+      {% else %}
+        <p class="muted">No internal notes yet.</p>
+      {% endfor %}
+      <form method="post" action="{{ url_for('staff.add_note', reference=case.reference) }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {{ render_field(note_form.note, help="Notes are encrypted when stored and are only shown to staff and administrators.") }}
+        <div class="form-actions"><button type="submit" class="btn btn-secondary">Add internal note</button></div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="history-title">
+      <h2 id="history-title">Case history</h2>
+      {% include "cases/_timeline.html" %}
+    </section>
+  </div>
+
+  <aside>
+    <section class="card" aria-labelledby="student-title">
+      <h2 id="student-title">Student</h2>
+      <dl class="detail-list">
+        <dt>Name</dt><dd>{{ case.student.name }}</dd>
+        <dt>Student ID</dt><dd class="mono">{{ case.student.student_number }}</dd>
+        <dt>Course</dt><dd>{{ case.student.course }}</dd>
+        <dt>Email</dt><dd>{{ case.student.email }}</dd>
+      </dl>
+    </section>
+
+    <section class="card" aria-labelledby="manage-title">
+      <h2 id="manage-title">Manage case</h2>
+      <form method="post" action="{{ url_for('staff.update_status', reference=case.reference) }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {{ render_field(status_form.new_status, help="Only the next steps allowed by the workflow are listed.") }}
+        <button type="submit" class="btn btn-primary btn-block">Update status</button>
+      </form>
+      <hr>
+      <form method="post" action="{{ url_for('staff.update_priority', reference=case.reference) }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {{ render_field(priority_form.priority) }}
+        <button type="submit" class="btn btn-secondary btn-block">Set priority</button>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="details-title">
+      <h2 id="details-title">Details</h2>
+      <dl class="detail-list">
+        <dt>Submitted</dt><dd>{{ case.created_at|datetime }}</dd>
+        <dt>Last updated</dt><dd>{{ case.updated_at|datetime }}</dd>
+        <dt>Assigned to</dt><dd>{{ case.assigned_staff }}</dd>
+        {% if case.consent_at %}<dt>Consent</dt><dd>{{ case.consent_at|datetime }}</dd>{% endif %}
+        {% if case.closed_at %}<dt>Closed</dt><dd>{{ case.closed_at|datetime }}</dd>{% endif %}
+      </dl>
+    </section>
+  </aside>
+</div>
+{% endblock %}
