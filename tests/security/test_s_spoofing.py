@@ -146,7 +146,17 @@ def test_local_next_is_followed(browser, people):
     assert response.headers["Location"] == "/student/cases/new"
 
 
+def _stay_in_one_totp_window(seconds_needed=12):
+    """TOTP codes change every 30 seconds. The replay test needs the set-up code and the 'reused'
+    code to come from the same window, so wait for a fresh window if too little time is left.
+    Without this the test failed now and then when the window rolled over mid-test."""
+    remaining = 30 - (time.time() % 30)
+    if remaining < seconds_needed:
+        time.sleep(remaining + 0.5)
+
+
 def _enable_mfa(app, b, user_id):
+    _stay_in_one_totp_window()
     b.get("/auth/mfa/setup")
     with app.app_context():
         secret = crypto.decrypt(users_repo.get_by_id(user_id)["mfa_secret_enc"])
