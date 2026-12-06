@@ -78,3 +78,12 @@ def test_production_settings_are_hardened(tmp_path):
     assert app.config["DEBUG"] is False
     assert app.config["REQUIRE_ADMIN_MFA"] is True
     assert app.config["BCRYPT_ROUNDS"] == 12
+
+
+def test_production_host_allow_list_comes_from_environment(tmp_path, monkeypatch):
+    monkeypatch.setenv("TRUSTED_HOSTS", "support.university.example, www.support.university.example")
+    app = create_app("production", _strong(DATA_DIR=str(tmp_path)))
+    assert app.config["TRUSTED_HOSTS"] == ["support.university.example", "www.support.university.example"]
+    client = app.test_client()
+    assert client.get("/", base_url="https://evil.example").status_code == 400
+    assert client.get("/", base_url="https://support.university.example").status_code == 200
