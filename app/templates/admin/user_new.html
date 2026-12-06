@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import render_field %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('admin.users') }}">Users</a> / New account</nav>
+<div class="card narrow">
+  <h1>Create staff or administrator account</h1>
+  <p class="muted">Give administrator rights only to people who manage the service. Caseworkers should be support staff.</p>
+  <form method="post" action="{{ url_for('admin.user_new') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {{ render_field(form.full_name) }}
+    {{ render_field(form.email) }}
+    {{ render_field(form.role) }}
+    {{ render_field(form.password, help="At least 15 characters. Share it through a separate secure channel; the user should change it after first login.") }}
+    {{ render_field(form.confirm_password) }}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Create account</button>
+      <a href="{{ url_for('admin.users') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

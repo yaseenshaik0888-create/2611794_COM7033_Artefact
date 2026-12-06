@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% from "_macros.html" import render_field, render_checkbox, status_badge, category_badge, priority_badge %}
+{% block title %}Case {{ case.reference }}{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('admin.cases') }}">All cases</a> / {{ case.reference }}</nav>
+<div class="page-header">
+  <div>
+    <h1>{{ case.summary }}</h1>
+    <p><span class="mono">{{ case.reference }}</span> &middot; {{ category_badge(case.category) }} &middot; {{ status_badge(case.status, case.is_archived) }} &middot; {{ priority_badge(case.priority) }}</p>
+  </div>
+</div>
+
+{% if case.is_archived %}
+  <div class="notice">This case was archived on {{ case.archived_at|datetime }} by {{ case.archived_by }}. It is read-only.</div>
+{% endif %}
+
+<div class="layout-main-side">
+  <div>
+    <section class="card" aria-labelledby="desc-title">
+      <h2 id="desc-title">Support request</h2>
+      <p class="case-text">{{ case.description }}</p>
+    </section>
+
+    <section class="card internal" aria-labelledby="notes-title">
+      <div class="card-header">
+        <h2 id="notes-title">Internal staff notes</h2>
+        <span class="internal-label">Read-only oversight view</span>
+      </div>
+      {% for note in case.notes %}
+        <div class="note">
+          <div class="event-meta">{{ note.created_at|datetime }} &middot; {{ note.author.name }}</div>
+          <div class="note-body">{{ note.body }}</div>
+        </div>
+      {% else %}
+        <p class="muted">No internal notes.</p>
+      {% endfor %}
+    </section>
+
+    <section class="card" aria-labelledby="history-title">
+      <h2 id="history-title">Case history</h2>
+      {% include "cases/_timeline.html" %}
+    </section>
+  </div>
+
+  <aside>
+    <section class="card" aria-labelledby="assign-title">
+      <h2 id="assign-title">Assigned support</h2>
+      <p>{{ case.assigned_staff or 'Not assigned yet.' }}</p>
+      {% if not case.is_archived %}
+        {% if assign_form.staff_id.choices %}
+          <form method="post" action="{{ url_for('admin.assign', reference=case.reference) }}" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {{ render_field(assign_form.staff_id, help="Only active support staff accounts are listed.") }}
+            <button type="submit" class="btn btn-primary btn-block">{{ 'Reassign case' if case.assigned_staff else 'Assign case' }}</button>
+          </form>
+        {% else %}
+          <p class="muted">There are no active staff accounts. <a href="{{ url_for('admin.user_new') }}">Create one</a>.</p>
+        {% endif %}
+      {% endif %}
+    </section>
+
+    <section class="card" aria-labelledby="student-title">
+      <h2 id="student-title">Student</h2>
+      <dl class="detail-list">
+        <dt>Name</dt><dd>{{ case.student.name }}</dd>
+        <dt>Student ID</dt><dd class="mono">{{ case.student.student_number }}</dd>
+        <dt>Course</dt><dd>{{ case.student.course }}</dd>
+        <dt>Email</dt><dd>{{ case.student.email }}</dd>
+      </dl>
+    </section>
+
+    <section class="card" aria-labelledby="details-title">
+      <h2 id="details-title">Details</h2>
+      <dl class="detail-list">
+        <dt>Submitted</dt><dd>{{ case.created_at|datetime }}</dd>
+        <dt>Last updated</dt><dd>{{ case.updated_at|datetime }}</dd>
+        {% if case.consent_at %}<dt>Consent</dt><dd>{{ case.consent_at|datetime }}</dd>{% endif %}
+        {% if case.closed_at %}<dt>Closed</dt><dd>{{ case.closed_at|datetime }}</dd>{% endif %}
+      </dl>
+    </section>
+
+    {% if not case.is_archived %}
+      <section class="card" aria-labelledby="archive-title">
+        <h2 id="archive-title">Archive</h2>
+        {% if case.status == 'Closed' %}
+          <p class="small muted">Archiving removes the case from active lists and makes it read-only. It is kept for the retention period and then deleted.</p>
+          <form method="post" action="{{ url_for('admin.archive', reference=case.reference) }}" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {{ render_checkbox(archive_form.confirm) }}
+            <button type="submit" class="btn btn-danger btn-block">Archive case</button>
+          </form>
+        {% else %}
+          <p class="small muted">Only Closed cases can be archived. This case is {{ case.status }}.</p>
+        {% endif %}
+      </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

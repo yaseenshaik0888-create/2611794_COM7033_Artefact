@@ -171,6 +171,47 @@ class NoteForm(FlaskForm):
     )
 
 
+class AssignForm(FlaskForm):
+    # Choices are the active staff accounts, filled in the view. coerce=int means anything that
+    # is not a number fails validation before reaching the service.
+    staff_id = SelectField("Assign to", coerce=int, choices=[], validators=[DataRequired()])
+
+
+class ConfirmForm(FlaskForm):
+    """Used for actions that are hard to undo (archive, deactivate). A checkbox instead of a
+    JavaScript pop-up keeps it accessible and works with our strict CSP."""
+
+    confirm = BooleanField("I confirm this action", validators=[DataRequired(message="Please tick the box to confirm.")])
+
+
+class CreateUserForm(_PasswordPolicyMixin, FlaskForm):
+    full_name = StringField(
+        "Full name", filters=[_strip],
+        validators=[DataRequired(), Length(min=2, max=100),
+                    Regexp(NAME_PATTERN, message="Use letters, spaces, apostrophes, hyphens and dots only.")],
+    )
+    email = EmailField("Email address", filters=[_strip],
+                       validators=[DataRequired(), Length(max=254), Email(check_deliverability=False)])
+    role = SelectField("Role", choices=[("staff", "Support staff"), ("admin", "Administrator")],
+                       validators=[DataRequired(), AnyOf(["staff", "admin"])])
+    password = PasswordField("Initial password", validators=[DataRequired()], render_kw={"autocomplete": "new-password"})
+    confirm_password = PasswordField(
+        "Confirm initial password",
+        validators=[DataRequired(), EqualTo("password", message="The two passwords do not match.")],
+        render_kw={"autocomplete": "new-password"},
+    )
+
+    def validate_password(self, field):
+        self._check_policy(field, email=self.email.data, full_name=self.full_name.data)
+
+
+class RoleForm(FlaskForm):
+    role = SelectField("New role", choices=[("staff", "Support staff"), ("admin", "Administrator")],
+                       validators=[DataRequired(), AnyOf(["staff", "admin"])])
+    confirm = BooleanField("I confirm this change of access rights",
+                           validators=[DataRequired(message="Please tick the box to confirm.")])
+
+
 def normalise_whitespace(text):
     """Trim and limit runs of blank lines in free text, without changing the words."""
     if not isinstance(text, str):
