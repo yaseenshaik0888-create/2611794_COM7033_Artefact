@@ -90,7 +90,7 @@ def get_for_staff(reference, staff_user_id):
 
 # ---------------------------------------------------------------- lists
 
-def _paged(where, params, page, per_page, order="created_at DESC"):
+def _paged(where, params, page, per_page, order="created_at DESC, id DESC"):
     where_sql = (" WHERE " + " AND ".join(where)) if where else ""
     page = clamp_page(page)
     total = _db().execute(f"SELECT COUNT(*) FROM support_cases{where_sql}", params).fetchone()[0]
@@ -111,7 +111,7 @@ def list_for_staff(staff_user_id, status=None, page=1, per_page=15):
         where.append("status = ?")
         params.append(status)
     # Most recently updated first, so staff see active work at the top.
-    return _paged(where, params, page, per_page, order="updated_at DESC")
+    return _paged(where, params, page, per_page, order="updated_at DESC, id DESC")
 
 
 def list_all(status=None, category=None, assignment=None, archived="active", page=1, per_page=15):

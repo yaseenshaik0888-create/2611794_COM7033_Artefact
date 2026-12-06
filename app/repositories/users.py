@@ -70,7 +70,7 @@ def list_users(role=None, search=None, page=1, per_page=20):
     page = clamp_page(page)
     total = _db().execute(f"SELECT COUNT(*) FROM users{where_sql}", params).fetchone()[0]
     rows = _db().execute(
-        f"SELECT {_USER_COLUMNS} FROM users{where_sql} ORDER BY role, full_name LIMIT ? OFFSET ?",
+        f"SELECT {_USER_COLUMNS} FROM users{where_sql} ORDER BY role, full_name, id LIMIT ? OFFSET ?",
         [*params, per_page, (page - 1) * per_page],
     ).fetchall()
     return Page(items=rows, page=page, per_page=per_page, total=total)
