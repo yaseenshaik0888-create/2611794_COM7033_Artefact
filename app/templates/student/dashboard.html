@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, category_badge, pagination %}
+{% block title %}My cases{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>My support requests</h1>
+    <p>Track the progress of your requests and reply to the support team.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-primary" href="{{ url_for('student.new_case') }}">New support request</a>
+  </div>
+</div>
+
+<div class="grid grid-4" aria-label="Summary of my cases">
+  {% for status in statuses %}
+    <div class="stat">
+      <div class="stat-value">{{ counts.get(status, 0) }}</div>
+      <div class="stat-label">{{ status }}</div>
+    </div>
+  {% endfor %}
+</div>
+
+<section class="mt-1" aria-labelledby="cases-title">
+  <h2 id="cases-title" class="visually-hidden">My cases</h2>
+  {% if cases %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th scope="col">Reference</th><th scope="col">Summary</th><th scope="col">Category</th><th scope="col">Status</th>
+              <th scope="col">Assigned support</th><th scope="col">Submitted</th><th scope="col">Last updated</th></tr>
+        </thead>
+        <tbody>
+          {% for case in cases %}
+            <tr>
+              <td class="nowrap"><a class="mono" href="{{ url_for('student.case_detail', reference=case.reference) }}">{{ case.reference }}</a></td>
+              <td>{{ case.summary }}</td>
+              <td>{{ category_badge(case.category) }}</td>
+              <td>{{ status_badge(case.status, case.is_archived) }}</td>
+              <td>{{ case.assigned_staff or 'Not yet assigned' }}</td>
+              <td class="nowrap">{{ case.created_at|date }}</td>
+              <td class="nowrap">{{ case.updated_at|date }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ pagination(page, 'student.dashboard') }}
+  {% else %}
+    <div class="card empty-state">
+      <p>You have not submitted any support requests yet.</p>
+      <a class="btn btn-primary" href="{{ url_for('student.new_case') }}">Submit your first request</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
