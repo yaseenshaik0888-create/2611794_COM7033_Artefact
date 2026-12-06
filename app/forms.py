@@ -1,0 +1,118 @@
+"""
+Forms with server-side validation (Flask-WTF / WTForms).
+
+Every form here:
+    - carries a CSRF token automatically (FlaskForm), checked on every POST (threat T-03)
+    - validates on the SERVER with length limits and allow-lists (threats T-05, T-06, T-13)
+Browser checks such as "required" or "maxlength" are only for convenience; an attacker can
+remove them, so the rules below are the ones that really count.
+"""
+import re
+
+from flask_wtf import FlaskForm
+from wtforms import BooleanField, EmailField, PasswordField, StringField
+from wtforms.validators import DataRequired, Email, EqualTo, Length, Regexp, ValidationError
+
+from .services.passwords import password_problems
+
+# Allow-list patterns. Names may contain letters (including accented letters), spaces,
+# apostrophes, hyphens and dots, which covers real names without allowing markup.
+NAME_PATTERN = r"^[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ' .\-]{1,99}$"
+COURSE_PATTERN = r"^[A-Za-z0-9À-ɏ][A-Za-z0-9À-ɏ ,.&()'\-]{1,119}$"
+# Student ID format used by this university: one letter followed by seven digits, e.g. S2400001.
+STUDENT_NUMBER_PATTERN = r"^[A-Za-z]\d{7}$"
+
+
+def _strip(value):
+    return value.strip() if isinstance(value, str) else value
+
+
+def _upper(value):
+    return value.strip().upper() if isinstance(value, str) else value
+
+
+class _PasswordPolicyMixin:
+    """Shared check that applies the password policy from services/passwords.py."""
+
+    def _check_policy(self, field, email=None, full_name=None):
+        problems = password_problems(field.data, email=email, full_name=full_name)
+        if problems:
+            raise ValidationError(" ".join(problems))
+
+
+class LoginForm(FlaskForm):
+    # The login form only checks that something was typed. It must not say "this email is not
+    # registered" or "invalid email format", because that would help account enumeration.
+    email = StringField("Email address", validators=[DataRequired(), Length(max=254)], filters=[_strip],
+                        render_kw={"autocomplete": "username", "autocapitalize": "none", "spellcheck": "false"})
+    password = PasswordField("Password", validators=[DataRequired(), Length(max=128)],
+                             render_kw={"autocomplete": "current-password"})
+
+
+class RegistrationForm(_PasswordPolicyMixin, FlaskForm):
+    # Note: there is NO role field. The role is always set to "student" in the code, so a
+    # user cannot make themselves staff or admin by adding a field to the request (T-19).
+    student_number = StringField(
+        "Student ID", filters=[_upper],
+        validators=[DataRequired(), Regexp(STUDENT_NUMBER_PATTERN, message="Enter your Student ID, for example S2400001.")],
+        render_kw={"autocomplete": "off", "maxlength": 8},
+    )
+    full_name = StringField(
+        "Full name", filters=[_strip],
+        validators=[DataRequired(), Length(min=2, max=100),
+                    Regexp(NAME_PATTERN, message="Use letters, spaces, apostrophes, hyphens and dots only.")],
+        render_kw={"autocomplete": "name", "maxlength": 100},
+    )
+    course = StringField(
+        "Course", filters=[_strip],
+        validators=[DataRequired(), Length(min=2, max=120),
+                    Regexp(COURSE_PATTERN, message="Use letters, numbers, spaces and simple punctuation only.")],
+        render_kw={"maxlength": 120},
+    )
+    email = EmailField(
+        "University email address", filters=[_strip],
+        validators=[DataRequired(), Length(max=254), Email(check_deliverability=False, message="Enter a valid email address.")],
+        render_kw={"autocomplete": "email", "maxlength": 254},
+    )
+    password = PasswordField("Password", validators=[DataRequired()], render_kw={"autocomplete": "new-password"})
+    confirm_password = PasswordField(
+        "Confirm password",
+        validators=[DataRequired(), EqualTo("password", message="The two passwords do not match.")],
+        render_kw={"autocomplete": "new-password"},
+    )
+    accept_privacy = BooleanField(
+        "I have read the privacy notice and understand how my information will be used.",
+        validators=[DataRequired(message="Please confirm that you have read the privacy notice.")],
+    )
+
+    def validate_password(self, field):
+        self._check_policy(field, email=self.email.data, full_name=self.full_name.data)
+
+
+class ChangePasswordForm(_PasswordPolicyMixin, FlaskForm):
+    current_password = PasswordField("Current password", validators=[DataRequired(), Length(max=128)],
+                                     render_kw={"autocomplete": "current-password"})
+    new_password = PasswordField("New password", validators=[DataRequired()], render_kw={"autocomplete": "new-password"})
+    confirm_password = PasswordField(
+        "Confirm new password",
+        validators=[DataRequired(), EqualTo("new_password", message="The two passwords do not match.")],
+        render_kw={"autocomplete": "new-password"},
+    )
+
+    def __init__(self, *args, user_email=None, user_name=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._user_email = user_email
+        self._user_name = user_name
+
+    def validate_new_password(self, field):
+        self._check_policy(field, email=self._user_email, full_name=self._user_name)
+        if field.data and field.data == self.current_password.data:
+            raise ValidationError("The new password must be different from the current one.")
+
+
+def normalise_whitespace(text):
+    """Trim and limit runs of blank lines in free text, without changing the words."""
+    if not isinstance(text, str):
+        return text
+    text = text.replace("\r\n", "\n").strip()
+    return re.sub(r"\n{3,}", "\n\n", text)
