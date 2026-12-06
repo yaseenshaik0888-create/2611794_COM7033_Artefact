@@ -1,3 +1,6 @@
+# Yaseen Shaik
+# STUDENT ID-2611794
+
 """
 Password hashing and password policy (threat T-01).
 

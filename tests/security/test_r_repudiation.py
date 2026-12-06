@@ -1,3 +1,6 @@
+# Yaseen Shaik
+# STUDENT ID-2611794
+
 """STRIDE - Repudiation: denying an action (threats T-08, T-09)."""
 from app.services import audit
 from tests.conftest import as_user, raw_db

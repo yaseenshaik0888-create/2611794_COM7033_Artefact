@@ -1,3 +1,6 @@
+# Yaseen Shaik
+# STUDENT ID-2611794
+
 """Integration tests for registration, login, logout and account pages (TC-01, TC-03, TC-04, TC-05, TC-13)."""
 from app.repositories import users as users_repo
 from tests.conftest import PASSWORD, as_user, audit_actions, raw_db
