@@ -6,6 +6,7 @@ manage the cases assigned to them, and administrators allocate work, manage acco
 cases and review a tamper-evident audit log. It replaces a process based on email and spreadsheets.
 
 **Module:** COM7033 Secure Software Development, Assessment 1
+
 **Student:** Yaseen Shaik (Student ID 2611794)
 
 ![Architecture](docs/diagrams/01_architecture.png)
@@ -170,6 +171,7 @@ scripts/               key generation, screenshots, timing and encrypted-data ev
 | Evaluation | [07 Evaluation Report](docs/07_Evaluation_Report.md), [08 Ethics and Compliance](docs/08_Ethics_and_Compliance.md) |
 | Sources | [09 References](docs/09_References.md) |
 | Process | [Task Tracker](docs/Task_Tracker.md), [AI Use Statement](docs/AI_Use_Statement.md) |
+| Assessment 2 | [Slides and demonstration script](presentation/README.md) |
 
 ## 11. Version control
 
