@@ -1,0 +1,17 @@
+# Keep secrets, data, tests and local tooling out of the image
+.env
+*.env.local
+instance/
+logs/
+*.db
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+test-results/
+tests/
+docs/
+.git/
