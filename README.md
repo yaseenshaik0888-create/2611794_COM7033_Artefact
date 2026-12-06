@@ -170,8 +170,7 @@ scripts/               key generation, screenshots, timing and encrypted-data ev
 | Deployment | [06 Deployment Guide](docs/06_Deployment_Guide.md), `Dockerfile` |
 | Evaluation | [07 Evaluation Report](docs/07_Evaluation_Report.md), [08 Ethics and Compliance](docs/08_Ethics_and_Compliance.md) |
 | Sources | [09 References](docs/09_References.md) |
-| Process | [Task Tracker](docs/Task_Tracker.md), [AI Use Statement](docs/AI_Use_Statement.md) |
-| Assessment 2 | [Slides and demonstration script](presentation/README.md) |
+| Process | [Task Tracker](docs/Task_Tracker.md) |
 
 ## 11. Version control
 
